@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "paperproof-cli"
+dynamic = ["version"]
+description = "Offline, cell-by-cell PDF proof comparison for scientific tables"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "LICENSE-BITSTREAM-VERA", "LICENSE-PDF-DIFF", "THIRD_PARTY_NOTICES.md"]
+requires-python = ">=3.11"
+dependencies = ["pdfplumber==0.11.9"]
+
+[project.optional-dependencies]
+mcp = ["mcp>=1.26,<2"]
+
+[project.scripts]
+paperproof = "paperproof.cli:main"
+paperproof-mcp = "paperproof.mcp_server:main"
+
+[project.urls]
+Repository = "https://github.com/Aviatorxx/paperproof"
+Issues = "https://github.com/Aviatorxx/paperproof/issues"
+Releases = "https://github.com/Aviatorxx/paperproof/releases"
+
+[tool.setuptools.dynamic]
+version = {attr = "paperproof.__version__"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+namespaces = false
+
+[tool.setuptools.package-data]
+paperproof = ["report.css", "demo/*.pdf", "result.schema.json"]

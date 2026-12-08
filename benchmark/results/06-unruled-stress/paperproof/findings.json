@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "old": "author.pdf",
+  "new": "proof.pdf",
+  "metrics": {
+    "matched_tables": 0,
+    "compared_cells": 0,
+    "author_tables": 0,
+    "proof_tables": 0
+  },
+  "warnings": [
+    "作者稿 · 第 1 页的表 6未能识别表头和数据行。",
+    "校样 · 第 1 页的表 6未能识别表头和数据行。"
+  ],
+  "findings": []
+}

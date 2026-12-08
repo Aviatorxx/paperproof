@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "old": "author.pdf",
+  "new": "proof.pdf",
+  "metrics": {
+    "matched_tables": 1,
+    "compared_cells": 6,
+    "author_tables": 1,
+    "proof_tables": 1
+  },
+  "warnings": [],
+  "findings": [
+    {
+      "table": "5",
+      "title": "Sensor readings at steady state",
+      "row": "North",
+      "column": "Reading",
+      "kinds": [
+        "number"
+      ],
+      "old": {
+        "text": "5.1",
+        "page": 1,
+        "bbox": [
+          223.3333,
+          205.0,
+          388.6667,
+          231.0
+        ]
+      },
+      "new": {
+        "text": "9.2",
+        "page": 1,
+        "bbox": [
+          223.3333,
+          231.0,
+          388.6667,
+          257.0
+        ]
+      }
+    },
+    {
+      "table": "5",
+      "title": "Sensor readings at steady state",
+      "row": "South",
+      "column": "Reading",
+      "kinds": [
+        "number"
+      ],
+      "old": {
+        "text": "9.2",
+        "page": 1,
+        "bbox": [
+          223.3333,
+          231.0,
+          388.6667,
+          257.0
+        ]
+      },
+      "new": {
+        "text": "5.1",
+        "page": 1,
+        "bbox": [
+          223.3333,
+          205.0,
+          388.6667,
+          231.0
+        ]
+      }
+    }
+  ]
+}

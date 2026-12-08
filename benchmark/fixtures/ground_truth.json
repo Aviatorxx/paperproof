@@ -1,0 +1,379 @@
+[
+  {
+    "name": "01-grid-edits",
+    "description": "Bordered table, isolated numeric, sign and unit edits",
+    "expected": [
+      {
+        "table": "1",
+        "row": "Alpha",
+        "column": "Offset",
+        "kinds": [
+          "sign"
+        ],
+        "old": {
+          "text": "−2.4",
+          "page": 1,
+          "bbox": [
+            315.0,
+            214,
+            339.2822265625,
+            224
+          ]
+        },
+        "new": {
+          "text": "2.4",
+          "page": 1,
+          "bbox": [
+            315.0,
+            214,
+            330.9033203125,
+            224
+          ]
+        }
+      },
+      {
+        "table": "1",
+        "row": "Beta",
+        "column": "Accuracy",
+        "kinds": [
+          "number"
+        ],
+        "old": {
+          "text": "83.1%",
+          "page": 1,
+          "bbox": [
+            191.0,
+            240,
+            222.767578125,
+            250
+          ]
+        },
+        "new": {
+          "text": "81.3%",
+          "page": 1,
+          "bbox": [
+            191.0,
+            240,
+            222.767578125,
+            250
+          ]
+        }
+      },
+      {
+        "table": "1",
+        "row": "Gamma",
+        "column": "Latency",
+        "kinds": [
+          "unit"
+        ],
+        "old": {
+          "text": "22 ms",
+          "page": 1,
+          "bbox": [
+            439.0,
+            266,
+            469.8544921875,
+            276
+          ]
+        },
+        "new": {
+          "text": "22 µs",
+          "page": 1,
+          "bbox": [
+            439.0,
+            266,
+            466.4755859375,
+            276
+          ]
+        }
+      },
+      {
+        "table": "1",
+        "row": "Delta",
+        "column": "Offset",
+        "kinds": [
+          "number"
+        ],
+        "old": {
+          "text": "-1.8",
+          "page": 1,
+          "bbox": [
+            315.0,
+            292,
+            334.51171875,
+            302
+          ]
+        },
+        "new": {
+          "text": "-1.3",
+          "page": 1,
+          "bbox": [
+            315.0,
+            292,
+            334.51171875,
+            302
+          ]
+        }
+      }
+    ],
+    "outside_scope": false
+  },
+  {
+    "name": "02-booktabs-units",
+    "description": "Three rules, unit in a heading and in a dedicated column",
+    "expected": [
+      {
+        "table": "2",
+        "row": null,
+        "column": "Delay",
+        "kinds": [
+          "unit"
+        ],
+        "old": {
+          "text": "Delay (ms)",
+          "page": 1,
+          "bbox": [
+            191.0,
+            188,
+            251.771484375,
+            198
+          ]
+        },
+        "new": {
+          "text": "Delay (s)",
+          "page": 1,
+          "bbox": [
+            191.0,
+            188,
+            241.3515625,
+            198
+          ]
+        }
+      },
+      {
+        "table": "2",
+        "row": "Pulse B",
+        "column": "Unit",
+        "kinds": [
+          "unit"
+        ],
+        "old": {
+          "text": "kPa",
+          "page": 1,
+          "bbox": [
+            527.05078125,
+            240,
+            545.0,
+            250
+          ]
+        },
+        "new": {
+          "text": "Pa",
+          "page": 1,
+          "bbox": [
+            532.841796875,
+            240,
+            545.0,
+            250
+          ]
+        }
+      }
+    ],
+    "outside_scope": false
+  },
+  {
+    "name": "03-repage-reorder",
+    "description": "Table moves to page 2 and changes from grid to three rules, with row and column reordering",
+    "expected": [
+      {
+        "table": "S1",
+        "row": "East",
+        "column": "Rate",
+        "kinds": [
+          "number"
+        ],
+        "old": {
+          "text": "1.20e-3",
+          "page": 1,
+          "bbox": [
+            191.0,
+            214,
+            229.388671875,
+            224
+          ]
+        },
+        "new": {
+          "text": "1.21e-3",
+          "page": 2,
+          "bbox": [
+            382.611328125,
+            292,
+            421.0,
+            302
+          ]
+        }
+      },
+      {
+        "table": "S1",
+        "row": "West",
+        "column": "Offset",
+        "kinds": [
+          "sign"
+        ],
+        "old": {
+          "text": "−0.6",
+          "page": 1,
+          "bbox": [
+            315.0,
+            240,
+            339.2822265625,
+            250
+          ]
+        },
+        "new": {
+          "text": "0.6",
+          "page": 2,
+          "bbox": [
+            529.0966796875,
+            240,
+            545.0,
+            250
+          ]
+        }
+      },
+      {
+        "table": "S1",
+        "row": "North",
+        "column": "Power",
+        "kinds": [
+          "unit"
+        ],
+        "old": {
+          "text": "18 mW",
+          "page": 1,
+          "bbox": [
+            439.0,
+            266,
+            474.5322265625,
+            276
+          ]
+        },
+        "new": {
+          "text": "18 MW",
+          "page": 2,
+          "bbox": [
+            262.5810546875,
+            214,
+            297.0,
+            224
+          ]
+        }
+      }
+    ],
+    "outside_scope": false
+  },
+  {
+    "name": "04-format-control",
+    "description": "Value-preserving typography, moving rows, and changed surrounding prose",
+    "expected": [],
+    "outside_scope": false
+  },
+  {
+    "name": "05-swap",
+    "description": "Same value sequence, two values now belong to different named rows",
+    "expected": [
+      {
+        "table": "5",
+        "row": "North",
+        "column": "Reading",
+        "kinds": [
+          "number"
+        ],
+        "old": {
+          "text": "5.1",
+          "page": 1,
+          "bbox": [
+            232.33333333333334,
+            214,
+            248.23665364583334,
+            224
+          ]
+        },
+        "new": {
+          "text": "9.2",
+          "page": 1,
+          "bbox": [
+            232.33333333333334,
+            240,
+            248.23665364583334,
+            250
+          ]
+        }
+      },
+      {
+        "table": "5",
+        "row": "South",
+        "column": "Reading",
+        "kinds": [
+          "number"
+        ],
+        "old": {
+          "text": "9.2",
+          "page": 1,
+          "bbox": [
+            232.33333333333334,
+            240,
+            248.23665364583334,
+            250
+          ]
+        },
+        "new": {
+          "text": "5.1",
+          "page": 1,
+          "bbox": [
+            232.33333333333334,
+            214,
+            248.23665364583334,
+            224
+          ]
+        }
+      }
+    ],
+    "outside_scope": false
+  },
+  {
+    "name": "06-unruled-stress",
+    "description": "Unruled table with a known lost minus sign",
+    "expected": [
+      {
+        "table": "6",
+        "row": "One",
+        "column": "Shift",
+        "kinds": [
+          "sign"
+        ],
+        "old": {
+          "text": "−4.0",
+          "page": 1,
+          "bbox": [
+            232.33333333333334,
+            214,
+            256.61555989583337,
+            224
+          ]
+        },
+        "new": {
+          "text": "4.0",
+          "page": 1,
+          "bbox": [
+            232.33333333333334,
+            214,
+            248.23665364583334,
+            224
+          ]
+        }
+      }
+    ],
+    "outside_scope": false
+  }
+]

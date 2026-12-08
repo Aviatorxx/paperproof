@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "old": "author.pdf",
+  "new": "proof.pdf",
+  "metrics": {
+    "matched_tables": 1,
+    "compared_cells": 12,
+    "author_tables": 1,
+    "proof_tables": 1
+  },
+  "warnings": [],
+  "findings": [
+    {
+      "table": "S1",
+      "title": "Measurements by site",
+      "row": "East",
+      "column": "Rate",
+      "kinds": [
+        "number"
+      ],
+      "old": {
+        "text": "1.20e-3",
+        "page": 1,
+        "bbox": [
+          182.0,
+          205.0,
+          306.0,
+          231.0
+        ]
+      },
+      "new": {
+        "text": "1.21e-3",
+        "page": 2,
+        "bbox": [
+          382.6113,
+          292.40234399999997,
+          420.999973,
+          302.402344
+        ]
+      }
+    },
+    {
+      "table": "S1",
+      "title": "Measurements by site",
+      "row": "West",
+      "column": "Offset",
+      "kinds": [
+        "sign"
+      ],
+      "old": {
+        "text": "−0.6",
+        "page": 1,
+        "bbox": [
+          306.0,
+          231.0,
+          430.0,
+          257.0
+        ]
+      },
+      "new": {
+        "text": "0.6",
+        "page": 2,
+        "bbox": [
+          529.0967,
+          240.40234399999997,
+          545.0000210000001,
+          250.40234399999997
+        ]
+      }
+    },
+    {
+      "table": "S1",
+      "title": "Measurements by site",
+      "row": "North",
+      "column": "Power",
+      "kinds": [
+        "unit"
+      ],
+      "old": {
+        "text": "18 mW",
+        "page": 1,
+        "bbox": [
+          430.0,
+          257.0,
+          554.0,
+          283.0
+        ]
+      },
+      "new": {
+        "text": "18 MW",
+        "page": 2,
+        "bbox": [
+          262.5811,
+          214.40234399999997,
+          297.000046,
+          224.40234399999997
+        ]
+      }
+    }
+  ]
+}

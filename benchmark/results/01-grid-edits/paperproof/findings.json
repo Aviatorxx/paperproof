@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "old": "author.pdf",
+  "new": "proof.pdf",
+  "metrics": {
+    "matched_tables": 1,
+    "compared_cells": 12,
+    "author_tables": 1,
+    "proof_tables": 1
+  },
+  "warnings": [],
+  "findings": [
+    {
+      "table": "1",
+      "title": "Bench instrument results",
+      "row": "Alpha",
+      "column": "Offset",
+      "kinds": [
+        "sign"
+      ],
+      "old": {
+        "text": "−2.4",
+        "page": 1,
+        "bbox": [
+          306.0,
+          205.0,
+          430.0,
+          231.0
+        ]
+      },
+      "new": {
+        "text": "2.4",
+        "page": 1,
+        "bbox": [
+          306.0,
+          205.0,
+          430.0,
+          231.0
+        ]
+      }
+    },
+    {
+      "table": "1",
+      "title": "Bench instrument results",
+      "row": "Beta",
+      "column": "Accuracy",
+      "kinds": [
+        "number"
+      ],
+      "old": {
+        "text": "83.1%",
+        "page": 1,
+        "bbox": [
+          182.0,
+          231.0,
+          306.0,
+          257.0
+        ]
+      },
+      "new": {
+        "text": "81.3%",
+        "page": 1,
+        "bbox": [
+          182.0,
+          231.0,
+          306.0,
+          257.0
+        ]
+      }
+    },
+    {
+      "table": "1",
+      "title": "Bench instrument results",
+      "row": "Gamma",
+      "column": "Latency",
+      "kinds": [
+        "unit"
+      ],
+      "old": {
+        "text": "22 ms",
+        "page": 1,
+        "bbox": [
+          430.0,
+          257.0,
+          554.0,
+          283.0
+        ]
+      },
+      "new": {
+        "text": "22 µs",
+        "page": 1,
+        "bbox": [
+          430.0,
+          257.0,
+          554.0,
+          283.0
+        ]
+      }
+    },
+    {
+      "table": "1",
+      "title": "Bench instrument results",
+      "row": "Delta",
+      "column": "Offset",
+      "kinds": [
+        "number"
+      ],
+      "old": {
+        "text": "-1.8",
+        "page": 1,
+        "bbox": [
+          306.0,
+          283.0,
+          430.0,
+          309.0
+        ]
+      },
+      "new": {
+        "text": "-1.3",
+        "page": 1,
+        "bbox": [
+          306.0,
+          283.0,
+          430.0,
+          309.0
+        ]
+      }
+    }
+  ]
+}

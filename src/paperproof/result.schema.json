@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PaperProof comparison result v1",
+  "type": "object",
+  "required": ["schema_version", "tool_version", "status"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "tool_version": {"type": "string"},
+    "status": {"enum": ["changes_found", "no_changes_in_scope", "no_coverage", "error"]},
+    "old": {"type": "string", "description": "Author draft filename"},
+    "new": {"type": "string", "description": "Proof filename"},
+    "review_required": {"type": "boolean"},
+    "metrics": {"$ref": "#/$defs/coverage"},
+    "warnings": {"type": "array", "items": {"type": "string"}},
+    "findings": {"type": "array", "items": {"$ref": "#/$defs/finding"}},
+    "error": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {"code": {"type": "string"}, "message": {"type": "string"}}
+    }
+  },
+  "if": {"properties": {"status": {"const": "error"}}},
+  "then": {"required": ["error"]},
+  "else": {"required": ["old", "new", "review_required", "metrics", "warnings", "findings"]},
+  "$defs": {
+    "count": {"type": "integer", "minimum": 0},
+    "page": {"type": "integer", "minimum": 1, "description": "One-based physical PDF page number"},
+    "coverage": {
+      "type": "object",
+      "required": ["matched_tables", "compared_cells", "author_tables", "proof_tables", "table_coverage"],
+      "properties": {
+        "matched_tables": {"$ref": "#/$defs/count"},
+        "compared_cells": {"$ref": "#/$defs/count"},
+        "author_tables": {"$ref": "#/$defs/count"},
+        "proof_tables": {"$ref": "#/$defs/count"},
+        "table_coverage": {"type": "object", "additionalProperties": {"$ref": "#/$defs/table"}}
+      }
+    },
+    "table": {
+      "type": "object",
+      "required": ["author_pages", "proof_pages", "matched_rows", "matched_columns", "compared_cells"],
+      "properties": {
+        "author_pages": {"type": "array", "items": {"$ref": "#/$defs/page"}},
+        "proof_pages": {"type": "array", "items": {"$ref": "#/$defs/page"}},
+        "matched_rows": {"$ref": "#/$defs/count"},
+        "matched_columns": {"$ref": "#/$defs/count"},
+        "compared_cells": {"$ref": "#/$defs/count"}
+      }
+    },
+    "cell": {
+      "type": "object",
+      "required": ["text", "page", "bbox"],
+      "properties": {
+        "text": {"type": "string"},
+        "page": {"$ref": "#/$defs/page"},
+        "bbox": {
+          "type": "array",
+          "description": "[left, top, right, bottom] in PDF points from the page's top-left",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {"type": "number"}
+        }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "required": ["table", "title", "row", "column", "kinds", "old", "new"],
+      "properties": {
+        "table": {"type": "string"},
+        "title": {"type": "string"},
+        "row": {"type": ["string", "null"], "description": "Null for a column heading"},
+        "column": {"type": "string"},
+        "kinds": {"type": "array", "minItems": 1, "uniqueItems": true,
+                  "items": {"enum": ["number", "sign", "unit"]}},
+        "old": {"$ref": "#/$defs/cell"},
+        "new": {"$ref": "#/$defs/cell"}
+      }
+    }
+  }
+}

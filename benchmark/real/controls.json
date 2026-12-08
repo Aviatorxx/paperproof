@@ -1,0 +1,21 @@
+{
+  "2404.05961": {
+    "table": "4",
+    "columns": ["Chunking", "NER", "POS tagging"],
+    "rows": [
+      {"name": "BERT-large", "pages": [20, 21], "values": ["71.77", "90.09", "75.12"]},
+      {"name": "DeBERTa-large", "pages": [20, 21], "values": ["85.74", "94.97", "86.49"]},
+      {"name": "LLaMA-2-7B / Bi + MNTP", "pages": [20, 21], "values": ["91.61", "97.16", "92.61"]},
+      {"name": "Mistral-7B / Bi + MNTP", "pages": [20, 21], "values": ["91.17", "97.18", "92.35"]}
+    ]
+  },
+  "2605.07323": {
+    "table": "12",
+    "columns": ["ID NMSE (Residual)", "ID NMSE (Integral)", "ID-Ext NMSE (Residual)", "ID-Ext NMSE (Integral)"],
+    "rows": [
+      {"name": "1 / DoLQ(ours) / x 0", "pages": [24, 24], "values": ["2.13 × 10^−8", "3.45 × 10^−9", "1.04 × 10^−8", "2.36 × 10^−9"]},
+      {"name": "4 / LLM-SR / x 0", "pages": [25, 25], "values": ["6.08 × 10^−6", "2.45 × 10^−8", "0.5790", "0.004555"]},
+      {"name": "8 / LASR / x 0", "pages": [26, 26], "values": ["0.0264", "4.24 × 10^0", "0.0255", "1.64 × 10^2"]}
+    ]
+  }
+}

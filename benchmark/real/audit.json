@@ -1,0 +1,1598 @@
+[
+  {
+    "case": "2407.07895",
+    "derived": false,
+    "sources": [
+      "https://arxiv.org/pdf/2407.07895v1",
+      "https://arxiv.org/pdf/2407.07895v2"
+    ],
+    "hashes": {
+      "2407.07895v1.pdf": "e8fcecc3b370b87ecd6ee4626b5caff04b45cc468c551baa34f2346588eda024",
+      "2407.07895v2.pdf": "202f37c4896ba5e24b84983da61787229415d3a6f0e64faa9d09157c752c6f49"
+    },
+    "audited_changes": 2,
+    "audited_unchanged": 13,
+    "additional_controls": null,
+    "paperproof": {
+      "before": {
+        "findings": 0,
+        "covered": {
+          "exact": 0,
+          "localized": 0,
+          "unexpected": [],
+          "misses": [
+            [
+              "1",
+              "0.5B",
+              "Math",
+              [
+                "number"
+              ],
+              "24.7",
+              "13.3"
+            ],
+            [
+              "1",
+              "0.5B",
+              "Sci",
+              [
+                "number"
+              ],
+              "27.6",
+              "12.2"
+            ]
+          ],
+          "unlocalized": []
+        },
+        "unchanged_marked": [],
+        "review_notes": 4,
+        "metrics": {
+          "matched_tables": 0,
+          "compared_cells": 0,
+          "author_tables": 0,
+          "proof_tables": 0
+        }
+      },
+      "after": {
+        "findings": 2,
+        "covered": {
+          "exact": 2,
+          "localized": 2,
+          "unexpected": [],
+          "misses": [],
+          "unlocalized": []
+        },
+        "unchanged_marked": [],
+        "review_notes": 20,
+        "metrics": {
+          "matched_tables": 8,
+          "compared_cells": 291,
+          "author_tables": 8,
+          "proof_tables": 8,
+          "table_coverage": {
+            "1": {
+              "author_pages": [
+                6
+              ],
+              "proof_pages": [
+                6
+              ],
+              "matched_rows": 7,
+              "matched_columns": 13,
+              "compared_cells": 91
+            },
+            "2": {
+              "author_pages": [
+                6
+              ],
+              "proof_pages": [
+                6
+              ],
+              "matched_rows": 11,
+              "matched_columns": 6,
+              "compared_cells": 62
+            },
+            "4": {
+              "author_pages": [
+                6
+              ],
+              "proof_pages": [
+                6
+              ],
+              "matched_rows": 2,
+              "matched_columns": 7,
+              "compared_cells": 14
+            },
+            "3": {
+              "author_pages": [
+                6
+              ],
+              "proof_pages": [
+                6
+              ],
+              "matched_rows": 8,
+              "matched_columns": 6,
+              "compared_cells": 48
+            },
+            "5": {
+              "author_pages": [
+                7
+              ],
+              "proof_pages": [
+                7
+              ],
+              "matched_rows": 2,
+              "matched_columns": 9,
+              "compared_cells": 18
+            },
+            "7": {
+              "author_pages": [
+                7
+              ],
+              "proof_pages": [
+                7
+              ],
+              "matched_rows": 2,
+              "matched_columns": 7,
+              "compared_cells": 14
+            },
+            "13": {
+              "author_pages": [
+                16
+              ],
+              "proof_pages": [
+                16
+              ],
+              "matched_rows": 2,
+              "matched_columns": 11,
+              "compared_cells": 22
+            },
+            "14": {
+              "author_pages": [
+                16
+              ],
+              "proof_pages": [
+                16
+              ],
+              "matched_rows": 2,
+              "matched_columns": 11,
+              "compared_cells": 22
+            }
+          }
+        }
+      }
+    },
+    "pdf_diff": {
+      "text_changes": 11,
+      "page_changes": 0,
+      "both_sides": 2,
+      "paired": 2,
+      "cells": [
+        {
+          "row": "0.5B",
+          "column": "Math",
+          "kinds": [
+            "number"
+          ],
+          "old_change_ids": [
+            8
+          ],
+          "new_change_ids": [
+            8
+          ],
+          "paired_change_ids": [
+            8
+          ]
+        },
+        {
+          "row": "0.5B",
+          "column": "Sci",
+          "kinds": [
+            "number"
+          ],
+          "old_change_ids": [
+            8
+          ],
+          "new_change_ids": [
+            8
+          ],
+          "paired_change_ids": [
+            8
+          ]
+        }
+      ],
+      "unchanged_with_both_rectangles": 0,
+      "pages_marked_added_or_deleted": []
+    }
+  },
+  {
+    "case": "2406.19314",
+    "derived": false,
+    "sources": [
+      "https://arxiv.org/pdf/2406.19314v1",
+      "https://arxiv.org/pdf/2406.19314v2"
+    ],
+    "hashes": {
+      "2406.19314v1.pdf": "01a8592099e0fff9e63ddecf8659375b9aa0488fbbb07684f6f8390213e3230a",
+      "2406.19314v2.pdf": "38207db0331896e9558cc803d04188f32dddda1709139c53f985680d1b78e06c"
+    },
+    "audited_changes": 12,
+    "audited_unchanged": 2,
+    "additional_controls": null,
+    "paperproof": {
+      "before": {
+        "findings": 0,
+        "covered": {
+          "exact": 0,
+          "localized": 0,
+          "unexpected": [],
+          "misses": [
+            [
+              "1",
+              "claude-3-5-sonnet-20240620",
+              "LiveBench Score",
+              [
+                "number"
+              ],
+              "61.2",
+              "58.2"
+            ],
+            [
+              "1",
+              "claude-3-5-sonnet-20240620",
+              "Coding",
+              [
+                "number"
+              ],
+              "63.2",
+              "60.8"
+            ],
+            [
+              "1",
+              "claude-3-5-sonnet-20240620",
+              "Instruction Following",
+              [
+                "number"
+              ],
+              "72.3",
+              "68.0"
+            ],
+            [
+              "1",
+              "claude-3-5-sonnet-20240620",
+              "Language",
+              [
+                "number"
+              ],
+              "56.9",
+              "53.2"
+            ],
+            [
+              "1",
+              "claude-3-5-sonnet-20240620",
+              "Math",
+              [
+                "number"
+              ],
+              "53.7",
+              "53.3"
+            ],
+            [
+              "1",
+              "claude-3-5-sonnet-20240620",
+              "Reasoning",
+              [
+                "number"
+              ],
+              "64.0",
+              "57.2"
+            ],
+            [
+              "1",
+              "gpt-4o-2024-05-13",
+              "LiveBench Score",
+              [
+                "number"
+              ],
+              "55.0",
+              "52.6"
+            ],
+            [
+              "1",
+              "gpt-4o-2024-05-13",
+              "Coding",
+              [
+                "number"
+              ],
+              "46.4",
+              "49.4"
+            ],
+            [
+              "1",
+              "gpt-4o-2024-05-13",
+              "Instruction Following",
+              [
+                "number"
+              ],
+              "72.2",
+              "68.2"
+            ],
+            [
+              "1",
+              "gpt-4o-2024-05-13",
+              "Language",
+              [
+                "number"
+              ],
+              "53.9",
+              "50.0"
+            ],
+            [
+              "1",
+              "gpt-4o-2024-05-13",
+              "Math",
+              [
+                "number"
+              ],
+              "49.9",
+              "46.0"
+            ],
+            [
+              "1",
+              "gpt-4o-2024-05-13",
+              "Reasoning",
+              [
+                "number"
+              ],
+              "55.0",
+              "49.6"
+            ]
+          ],
+          "unlocalized": []
+        },
+        "unchanged_marked": [],
+        "review_notes": 13,
+        "metrics": {
+          "matched_tables": 0,
+          "compared_cells": 0,
+          "author_tables": 0,
+          "proof_tables": 0
+        }
+      },
+      "after": {
+        "findings": 12,
+        "covered": {
+          "exact": 12,
+          "localized": 12,
+          "unexpected": [],
+          "misses": [],
+          "unlocalized": []
+        },
+        "unchanged_marked": [],
+        "review_notes": 52,
+        "metrics": {
+          "matched_tables": 1,
+          "compared_cells": 14,
+          "author_tables": 4,
+          "proof_tables": 6,
+          "table_coverage": {
+            "1": {
+              "author_pages": [
+                7
+              ],
+              "proof_pages": [
+                6
+              ],
+              "matched_rows": 2,
+              "matched_columns": 7,
+              "compared_cells": 14
+            }
+          }
+        }
+      }
+    },
+    "pdf_diff": {
+      "text_changes": 199,
+      "page_changes": 30,
+      "both_sides": 12,
+      "paired": 12,
+      "cells": [
+        {
+          "row": "claude-3-5-sonnet-20240620",
+          "column": "LiveBench Score",
+          "kinds": [
+            "number"
+          ],
+          "old_change_ids": [
+            91
+          ],
+          "new_change_ids": [
+            91
+          ],
+          "paired_change_ids": [
+            91
+          ]
+        },
+        {
+          "row": "claude-3-5-sonnet-20240620",
+          "column": "Coding",
+          "kinds": [
+            "number"
+          ],
+          "old_change_ids": [
+            91
+          ],
+          "new_change_ids": [
+            91
+          ],
+          "paired_change_ids": [
+            91
+          ]
+        },
+        {
+          "row": "claude-3-5-sonnet-20240620",
+          "column": "Instruction Following",
+          "kinds": [
+            "number"
+          ],
+          "old_change_ids": [
+            91
+          ],
+          "new_change_ids": [
+            91
+          ],
+          "paired_change_ids": [
+            91
+          ]
+        },
+        {
+          "row": "claude-3-5-sonnet-20240620",
+          "column": "Language",
+          "kinds": [
+            "number"
+          ],
+          "old_change_ids": [
+            91
+          ],
+          "new_change_ids": [
+            91
+          ],
+          "paired_change_ids": [
+            91
+          ]
+        },
+        {
+          "row": "claude-3-5-sonnet-20240620",
+          "column": "Math",
+          "kinds": [
+            "number"
+          ],
+          "old_change_ids": [
+            91
+          ],
+          "new_change_ids": [
+            91
+          ],
+          "paired_change_ids": [
+            91
+          ]
+        },
+        {
+          "row": "claude-3-5-sonnet-20240620",
+          "column": "Reasoning",
+          "kinds": [
+            "number"
+          ],
+          "old_change_ids": [
+            91
+          ],
+          "new_change_ids": [
+            91
+          ],
+          "paired_change_ids": [
+            91
+          ]
+        },
+        {
+          "row": "gpt-4o-2024-05-13",
+          "column": "LiveBench Score",
+          "kinds": [
+            "number"
+          ],
+          "old_change_ids": [
+            91
+          ],
+          "new_change_ids": [
+            91
+          ],
+          "paired_change_ids": [
+            91
+          ]
+        },
+        {
+          "row": "gpt-4o-2024-05-13",
+          "column": "Coding",
+          "kinds": [
+            "number"
+          ],
+          "old_change_ids": [
+            91
+          ],
+          "new_change_ids": [
+            91
+          ],
+          "paired_change_ids": [
+            91
+          ]
+        },
+        {
+          "row": "gpt-4o-2024-05-13",
+          "column": "Instruction Following",
+          "kinds": [
+            "number"
+          ],
+          "old_change_ids": [
+            91
+          ],
+          "new_change_ids": [
+            91
+          ],
+          "paired_change_ids": [
+            91
+          ]
+        },
+        {
+          "row": "gpt-4o-2024-05-13",
+          "column": "Language",
+          "kinds": [
+            "number"
+          ],
+          "old_change_ids": [
+            91
+          ],
+          "new_change_ids": [
+            91
+          ],
+          "paired_change_ids": [
+            91
+          ]
+        },
+        {
+          "row": "gpt-4o-2024-05-13",
+          "column": "Math",
+          "kinds": [
+            "number"
+          ],
+          "old_change_ids": [
+            91
+          ],
+          "new_change_ids": [
+            91
+          ],
+          "paired_change_ids": [
+            91
+          ]
+        },
+        {
+          "row": "gpt-4o-2024-05-13",
+          "column": "Reasoning",
+          "kinds": [
+            "number"
+          ],
+          "old_change_ids": [
+            91
+          ],
+          "new_change_ids": [
+            91
+          ],
+          "paired_change_ids": [
+            91
+          ]
+        }
+      ],
+      "unchanged_with_both_rectangles": 2,
+      "pages_marked_added_or_deleted": [
+        {
+          "id": 1,
+          "kind": "page_inserted",
+          "new_page": 7,
+          "after_old_page": 7,
+          "word_count": 682
+        },
+        {
+          "id": 2,
+          "kind": "page_inserted",
+          "new_page": 8,
+          "after_old_page": 7,
+          "word_count": 442
+        },
+        {
+          "id": 3,
+          "kind": "page_deleted",
+          "old_page": 9,
+          "after_new_page": 9,
+          "word_count": 489
+        },
+        {
+          "id": 4,
+          "kind": "page_deleted",
+          "old_page": 11,
+          "after_new_page": 10,
+          "word_count": 208
+        },
+        {
+          "id": 5,
+          "kind": "page_deleted",
+          "old_page": 20,
+          "after_new_page": 18,
+          "word_count": 625
+        },
+        {
+          "id": 6,
+          "kind": "page_deleted",
+          "old_page": 21,
+          "after_new_page": 18,
+          "word_count": 557
+        },
+        {
+          "id": 7,
+          "kind": "page_deleted",
+          "old_page": 22,
+          "after_new_page": 18,
+          "word_count": 512
+        },
+        {
+          "id": 8,
+          "kind": "page_deleted",
+          "old_page": 23,
+          "after_new_page": 18,
+          "word_count": 502
+        },
+        {
+          "id": 9,
+          "kind": "page_deleted",
+          "old_page": 24,
+          "after_new_page": 18,
+          "word_count": 587
+        },
+        {
+          "id": 10,
+          "kind": "page_deleted",
+          "old_page": 25,
+          "after_new_page": 18,
+          "word_count": 532
+        },
+        {
+          "id": 11,
+          "kind": "page_deleted",
+          "old_page": 26,
+          "after_new_page": 18,
+          "word_count": 621
+        },
+        {
+          "id": 12,
+          "kind": "page_deleted",
+          "old_page": 27,
+          "after_new_page": 18,
+          "word_count": 634
+        },
+        {
+          "id": 13,
+          "kind": "page_deleted",
+          "old_page": 28,
+          "after_new_page": 18,
+          "word_count": 366
+        },
+        {
+          "id": 14,
+          "kind": "page_deleted",
+          "old_page": 29,
+          "after_new_page": 18,
+          "word_count": 81
+        },
+        {
+          "id": 15,
+          "kind": "page_deleted",
+          "old_page": 30,
+          "after_new_page": 18,
+          "word_count": 430
+        },
+        {
+          "id": 16,
+          "kind": "page_inserted",
+          "new_page": 20,
+          "after_old_page": 31,
+          "word_count": 369
+        },
+        {
+          "id": 17,
+          "kind": "page_inserted",
+          "new_page": 21,
+          "after_old_page": 31,
+          "word_count": 438
+        },
+        {
+          "id": 18,
+          "kind": "page_inserted",
+          "new_page": 22,
+          "after_old_page": 31,
+          "word_count": 296
+        },
+        {
+          "id": 19,
+          "kind": "page_inserted",
+          "new_page": 23,
+          "after_old_page": 31,
+          "word_count": 478
+        },
+        {
+          "id": 20,
+          "kind": "page_inserted",
+          "new_page": 24,
+          "after_old_page": 31,
+          "word_count": 758
+        },
+        {
+          "id": 21,
+          "kind": "page_inserted",
+          "new_page": 26,
+          "after_old_page": 32,
+          "word_count": 698
+        },
+        {
+          "id": 22,
+          "kind": "page_inserted",
+          "new_page": 27,
+          "after_old_page": 32,
+          "word_count": 724
+        },
+        {
+          "id": 23,
+          "kind": "page_inserted",
+          "new_page": 28,
+          "after_old_page": 32,
+          "word_count": 653
+        },
+        {
+          "id": 24,
+          "kind": "page_inserted",
+          "new_page": 29,
+          "after_old_page": 32,
+          "word_count": 768
+        },
+        {
+          "id": 25,
+          "kind": "page_inserted",
+          "new_page": 30,
+          "after_old_page": 32,
+          "word_count": 593
+        },
+        {
+          "id": 26,
+          "kind": "page_inserted",
+          "new_page": 31,
+          "after_old_page": 32,
+          "word_count": 754
+        },
+        {
+          "id": 27,
+          "kind": "page_inserted",
+          "new_page": 32,
+          "after_old_page": 32,
+          "word_count": 567
+        },
+        {
+          "id": 28,
+          "kind": "page_inserted",
+          "new_page": 33,
+          "after_old_page": 32,
+          "word_count": 720
+        },
+        {
+          "id": 29,
+          "kind": "page_inserted",
+          "new_page": 34,
+          "after_old_page": 32,
+          "word_count": 629
+        },
+        {
+          "id": 30,
+          "kind": "page_inserted",
+          "new_page": 35,
+          "after_old_page": 32,
+          "word_count": 593
+        }
+      ]
+    }
+  },
+  {
+    "case": "2605.07323",
+    "derived": false,
+    "sources": [
+      "https://arxiv.org/pdf/2605.07323v1",
+      "https://arxiv.org/pdf/2605.07323v2"
+    ],
+    "hashes": {
+      "2605.07323v1.pdf": "9bbb2b21a95b88903d78bc9e69b1f0c6833e4433ee198ac5e596c2e409d1b5f7",
+      "2605.07323v2.pdf": "0dcb4325e02c61b5e0b68a894ebd108bf9162f7670e8221785263152a1c5415f"
+    },
+    "audited_changes": 0,
+    "audited_unchanged": 0,
+    "additional_controls": {
+      "expected": 12,
+      "verified_per_side": [
+        12,
+        12
+      ],
+      "misses": []
+    },
+    "paperproof": {
+      "before": {
+        "findings": 0,
+        "covered": {
+          "exact": 0,
+          "localized": 0,
+          "unexpected": [],
+          "misses": [],
+          "unlocalized": []
+        },
+        "unchanged_marked": [],
+        "review_notes": 2,
+        "metrics": {
+          "matched_tables": 0,
+          "compared_cells": 0,
+          "author_tables": 0,
+          "proof_tables": 0
+        }
+      },
+      "after": {
+        "findings": 0,
+        "covered": {
+          "exact": 0,
+          "localized": 0,
+          "unexpected": [],
+          "misses": [],
+          "unlocalized": []
+        },
+        "unchanged_marked": [],
+        "review_notes": 52,
+        "metrics": {
+          "matched_tables": 2,
+          "compared_cells": 340,
+          "author_tables": 2,
+          "proof_tables": 2,
+          "table_coverage": {
+            "7": {
+              "author_pages": [
+                17
+              ],
+              "proof_pages": [
+                17
+              ],
+              "matched_rows": 5,
+              "matched_columns": 2,
+              "compared_cells": 8
+            },
+            "12": {
+              "author_pages": [
+                24,
+                25,
+                26
+              ],
+              "proof_pages": [
+                24,
+                25,
+                26
+              ],
+              "matched_rows": 90,
+              "matched_columns": 4,
+              "compared_cells": 332
+            }
+          }
+        }
+      }
+    },
+    "pdf_diff": {
+      "text_changes": 6,
+      "page_changes": 0,
+      "both_sides": 0,
+      "paired": 0,
+      "cells": [],
+      "unchanged_with_both_rectangles": 0,
+      "pages_marked_added_or_deleted": []
+    }
+  },
+  {
+    "case": "2404.05961",
+    "derived": false,
+    "sources": [
+      "https://arxiv.org/pdf/2404.05961v1",
+      "https://arxiv.org/pdf/2404.05961v2"
+    ],
+    "hashes": {
+      "2404.05961v1.pdf": "f097d97ce9d8059579a0e04ac5b7cf9717d4a90c4eb59f7a253ac5e4339bd0d9",
+      "2404.05961v2.pdf": "2272c8fb9f485f01e3474904df6ed5a28db7c981fb5dc538a4d06b9b65d532a1"
+    },
+    "audited_changes": 0,
+    "audited_unchanged": 0,
+    "additional_controls": {
+      "expected": 12,
+      "verified_per_side": [
+        12,
+        12
+      ],
+      "misses": []
+    },
+    "paperproof": {
+      "before": {
+        "findings": 0,
+        "covered": {
+          "exact": 0,
+          "localized": 0,
+          "unexpected": [],
+          "misses": [],
+          "unlocalized": []
+        },
+        "unchanged_marked": [],
+        "review_notes": 2,
+        "metrics": {
+          "matched_tables": 0,
+          "compared_cells": 0,
+          "author_tables": 0,
+          "proof_tables": 0
+        }
+      },
+      "after": {
+        "findings": 0,
+        "covered": {
+          "exact": 0,
+          "localized": 0,
+          "unexpected": [],
+          "misses": [],
+          "unlocalized": []
+        },
+        "unchanged_marked": [],
+        "review_notes": 26,
+        "metrics": {
+          "matched_tables": 2,
+          "compared_cells": 71,
+          "author_tables": 2,
+          "proof_tables": 2,
+          "table_coverage": {
+            "4": {
+              "author_pages": [
+                20
+              ],
+              "proof_pages": [
+                21
+              ],
+              "matched_rows": 14,
+              "matched_columns": 3,
+              "compared_cells": 42
+            },
+            "9": {
+              "author_pages": [
+                24
+              ],
+              "proof_pages": [
+                25
+              ],
+              "matched_rows": 3,
+              "matched_columns": 10,
+              "compared_cells": 29
+            }
+          }
+        }
+      }
+    },
+    "pdf_diff": {
+      "text_changes": 172,
+      "page_changes": 0,
+      "both_sides": 0,
+      "paired": 0,
+      "cells": [],
+      "unchanged_with_both_rectangles": 0,
+      "pages_marked_added_or_deleted": []
+    }
+  },
+  {
+    "case": "unruled-control",
+    "derived": true,
+    "sources": [
+      "https://arxiv.org/pdf/2406.19314v1",
+      "https://arxiv.org/pdf/2406.19314v2"
+    ],
+    "hashes": {
+      "2406.19314v1-unruled-control.pdf": "5a8af8c02133460780c36f0acf7a4290fcb924fcc3a249bf64025e0b4dff6760",
+      "2406.19314v2-unruled-control.pdf": "314f84603ffbc4e4b58ac5c554ae4f332093554cbdab9f78cfad6a1bc4d26b48"
+    },
+    "audited_changes": 12,
+    "audited_unchanged": 2,
+    "additional_controls": null,
+    "paperproof": {
+      "before": {
+        "findings": 0,
+        "covered": {
+          "exact": 0,
+          "localized": 0,
+          "unexpected": [],
+          "misses": [
+            [
+              "1",
+              "claude-3-5-sonnet-20240620",
+              "LiveBench Score",
+              [
+                "number"
+              ],
+              "61.2",
+              "58.2"
+            ],
+            [
+              "1",
+              "claude-3-5-sonnet-20240620",
+              "Coding",
+              [
+                "number"
+              ],
+              "63.2",
+              "60.8"
+            ],
+            [
+              "1",
+              "claude-3-5-sonnet-20240620",
+              "Instruction Following",
+              [
+                "number"
+              ],
+              "72.3",
+              "68.0"
+            ],
+            [
+              "1",
+              "claude-3-5-sonnet-20240620",
+              "Language",
+              [
+                "number"
+              ],
+              "56.9",
+              "53.2"
+            ],
+            [
+              "1",
+              "claude-3-5-sonnet-20240620",
+              "Math",
+              [
+                "number"
+              ],
+              "53.7",
+              "53.3"
+            ],
+            [
+              "1",
+              "claude-3-5-sonnet-20240620",
+              "Reasoning",
+              [
+                "number"
+              ],
+              "64.0",
+              "57.2"
+            ],
+            [
+              "1",
+              "gpt-4o-2024-05-13",
+              "LiveBench Score",
+              [
+                "number"
+              ],
+              "55.0",
+              "52.6"
+            ],
+            [
+              "1",
+              "gpt-4o-2024-05-13",
+              "Coding",
+              [
+                "number"
+              ],
+              "46.4",
+              "49.4"
+            ],
+            [
+              "1",
+              "gpt-4o-2024-05-13",
+              "Instruction Following",
+              [
+                "number"
+              ],
+              "72.2",
+              "68.2"
+            ],
+            [
+              "1",
+              "gpt-4o-2024-05-13",
+              "Language",
+              [
+                "number"
+              ],
+              "53.9",
+              "50.0"
+            ],
+            [
+              "1",
+              "gpt-4o-2024-05-13",
+              "Math",
+              [
+                "number"
+              ],
+              "49.9",
+              "46.0"
+            ],
+            [
+              "1",
+              "gpt-4o-2024-05-13",
+              "Reasoning",
+              [
+                "number"
+              ],
+              "55.0",
+              "49.6"
+            ]
+          ],
+          "unlocalized": []
+        },
+        "unchanged_marked": [],
+        "review_notes": 13,
+        "metrics": {
+          "matched_tables": 0,
+          "compared_cells": 0,
+          "author_tables": 0,
+          "proof_tables": 0
+        }
+      },
+      "after": {
+        "findings": 12,
+        "covered": {
+          "exact": 12,
+          "localized": 12,
+          "unexpected": [],
+          "misses": [],
+          "unlocalized": []
+        },
+        "unchanged_marked": [],
+        "review_notes": 52,
+        "metrics": {
+          "matched_tables": 1,
+          "compared_cells": 14,
+          "author_tables": 4,
+          "proof_tables": 6,
+          "table_coverage": {
+            "1": {
+              "author_pages": [
+                7
+              ],
+              "proof_pages": [
+                6
+              ],
+              "matched_rows": 2,
+              "matched_columns": 7,
+              "compared_cells": 14
+            }
+          }
+        }
+      }
+    },
+    "pdf_diff": {
+      "text_changes": 199,
+      "page_changes": 30,
+      "both_sides": 12,
+      "paired": 12,
+      "cells": [
+        {
+          "row": "claude-3-5-sonnet-20240620",
+          "column": "LiveBench Score",
+          "kinds": [
+            "number"
+          ],
+          "old_change_ids": [
+            91
+          ],
+          "new_change_ids": [
+            91
+          ],
+          "paired_change_ids": [
+            91
+          ]
+        },
+        {
+          "row": "claude-3-5-sonnet-20240620",
+          "column": "Coding",
+          "kinds": [
+            "number"
+          ],
+          "old_change_ids": [
+            91
+          ],
+          "new_change_ids": [
+            91
+          ],
+          "paired_change_ids": [
+            91
+          ]
+        },
+        {
+          "row": "claude-3-5-sonnet-20240620",
+          "column": "Instruction Following",
+          "kinds": [
+            "number"
+          ],
+          "old_change_ids": [
+            91
+          ],
+          "new_change_ids": [
+            91
+          ],
+          "paired_change_ids": [
+            91
+          ]
+        },
+        {
+          "row": "claude-3-5-sonnet-20240620",
+          "column": "Language",
+          "kinds": [
+            "number"
+          ],
+          "old_change_ids": [
+            91
+          ],
+          "new_change_ids": [
+            91
+          ],
+          "paired_change_ids": [
+            91
+          ]
+        },
+        {
+          "row": "claude-3-5-sonnet-20240620",
+          "column": "Math",
+          "kinds": [
+            "number"
+          ],
+          "old_change_ids": [
+            91
+          ],
+          "new_change_ids": [
+            91
+          ],
+          "paired_change_ids": [
+            91
+          ]
+        },
+        {
+          "row": "claude-3-5-sonnet-20240620",
+          "column": "Reasoning",
+          "kinds": [
+            "number"
+          ],
+          "old_change_ids": [
+            91
+          ],
+          "new_change_ids": [
+            91
+          ],
+          "paired_change_ids": [
+            91
+          ]
+        },
+        {
+          "row": "gpt-4o-2024-05-13",
+          "column": "LiveBench Score",
+          "kinds": [
+            "number"
+          ],
+          "old_change_ids": [
+            91
+          ],
+          "new_change_ids": [
+            91
+          ],
+          "paired_change_ids": [
+            91
+          ]
+        },
+        {
+          "row": "gpt-4o-2024-05-13",
+          "column": "Coding",
+          "kinds": [
+            "number"
+          ],
+          "old_change_ids": [
+            91
+          ],
+          "new_change_ids": [
+            91
+          ],
+          "paired_change_ids": [
+            91
+          ]
+        },
+        {
+          "row": "gpt-4o-2024-05-13",
+          "column": "Instruction Following",
+          "kinds": [
+            "number"
+          ],
+          "old_change_ids": [
+            91
+          ],
+          "new_change_ids": [
+            91
+          ],
+          "paired_change_ids": [
+            91
+          ]
+        },
+        {
+          "row": "gpt-4o-2024-05-13",
+          "column": "Language",
+          "kinds": [
+            "number"
+          ],
+          "old_change_ids": [
+            91
+          ],
+          "new_change_ids": [
+            91
+          ],
+          "paired_change_ids": [
+            91
+          ]
+        },
+        {
+          "row": "gpt-4o-2024-05-13",
+          "column": "Math",
+          "kinds": [
+            "number"
+          ],
+          "old_change_ids": [
+            91
+          ],
+          "new_change_ids": [
+            91
+          ],
+          "paired_change_ids": [
+            91
+          ]
+        },
+        {
+          "row": "gpt-4o-2024-05-13",
+          "column": "Reasoning",
+          "kinds": [
+            "number"
+          ],
+          "old_change_ids": [
+            91
+          ],
+          "new_change_ids": [
+            91
+          ],
+          "paired_change_ids": [
+            91
+          ]
+        }
+      ],
+      "unchanged_with_both_rectangles": 2,
+      "pages_marked_added_or_deleted": [
+        {
+          "id": 1,
+          "kind": "page_inserted",
+          "new_page": 7,
+          "after_old_page": 7,
+          "word_count": 682
+        },
+        {
+          "id": 2,
+          "kind": "page_inserted",
+          "new_page": 8,
+          "after_old_page": 7,
+          "word_count": 442
+        },
+        {
+          "id": 3,
+          "kind": "page_deleted",
+          "old_page": 9,
+          "after_new_page": 9,
+          "word_count": 489
+        },
+        {
+          "id": 4,
+          "kind": "page_deleted",
+          "old_page": 11,
+          "after_new_page": 10,
+          "word_count": 208
+        },
+        {
+          "id": 5,
+          "kind": "page_deleted",
+          "old_page": 20,
+          "after_new_page": 18,
+          "word_count": 625
+        },
+        {
+          "id": 6,
+          "kind": "page_deleted",
+          "old_page": 21,
+          "after_new_page": 18,
+          "word_count": 557
+        },
+        {
+          "id": 7,
+          "kind": "page_deleted",
+          "old_page": 22,
+          "after_new_page": 18,
+          "word_count": 512
+        },
+        {
+          "id": 8,
+          "kind": "page_deleted",
+          "old_page": 23,
+          "after_new_page": 18,
+          "word_count": 502
+        },
+        {
+          "id": 9,
+          "kind": "page_deleted",
+          "old_page": 24,
+          "after_new_page": 18,
+          "word_count": 587
+        },
+        {
+          "id": 10,
+          "kind": "page_deleted",
+          "old_page": 25,
+          "after_new_page": 18,
+          "word_count": 532
+        },
+        {
+          "id": 11,
+          "kind": "page_deleted",
+          "old_page": 26,
+          "after_new_page": 18,
+          "word_count": 621
+        },
+        {
+          "id": 12,
+          "kind": "page_deleted",
+          "old_page": 27,
+          "after_new_page": 18,
+          "word_count": 634
+        },
+        {
+          "id": 13,
+          "kind": "page_deleted",
+          "old_page": 28,
+          "after_new_page": 18,
+          "word_count": 366
+        },
+        {
+          "id": 14,
+          "kind": "page_deleted",
+          "old_page": 29,
+          "after_new_page": 18,
+          "word_count": 81
+        },
+        {
+          "id": 15,
+          "kind": "page_deleted",
+          "old_page": 30,
+          "after_new_page": 18,
+          "word_count": 430
+        },
+        {
+          "id": 16,
+          "kind": "page_inserted",
+          "new_page": 20,
+          "after_old_page": 31,
+          "word_count": 369
+        },
+        {
+          "id": 17,
+          "kind": "page_inserted",
+          "new_page": 21,
+          "after_old_page": 31,
+          "word_count": 438
+        },
+        {
+          "id": 18,
+          "kind": "page_inserted",
+          "new_page": 22,
+          "after_old_page": 31,
+          "word_count": 296
+        },
+        {
+          "id": 19,
+          "kind": "page_inserted",
+          "new_page": 23,
+          "after_old_page": 31,
+          "word_count": 478
+        },
+        {
+          "id": 20,
+          "kind": "page_inserted",
+          "new_page": 24,
+          "after_old_page": 31,
+          "word_count": 758
+        },
+        {
+          "id": 21,
+          "kind": "page_inserted",
+          "new_page": 26,
+          "after_old_page": 32,
+          "word_count": 698
+        },
+        {
+          "id": 22,
+          "kind": "page_inserted",
+          "new_page": 27,
+          "after_old_page": 32,
+          "word_count": 724
+        },
+        {
+          "id": 23,
+          "kind": "page_inserted",
+          "new_page": 28,
+          "after_old_page": 32,
+          "word_count": 653
+        },
+        {
+          "id": 24,
+          "kind": "page_inserted",
+          "new_page": 29,
+          "after_old_page": 32,
+          "word_count": 768
+        },
+        {
+          "id": 25,
+          "kind": "page_inserted",
+          "new_page": 30,
+          "after_old_page": 32,
+          "word_count": 593
+        },
+        {
+          "id": 26,
+          "kind": "page_inserted",
+          "new_page": 31,
+          "after_old_page": 32,
+          "word_count": 754
+        },
+        {
+          "id": 27,
+          "kind": "page_inserted",
+          "new_page": 32,
+          "after_old_page": 32,
+          "word_count": 567
+        },
+        {
+          "id": 28,
+          "kind": "page_inserted",
+          "new_page": 33,
+          "after_old_page": 32,
+          "word_count": 720
+        },
+        {
+          "id": 29,
+          "kind": "page_inserted",
+          "new_page": 34,
+          "after_old_page": 32,
+          "word_count": 629
+        },
+        {
+          "id": 30,
+          "kind": "page_inserted",
+          "new_page": 35,
+          "after_old_page": 32,
+          "word_count": 593
+        }
+      ]
+    }
+  }
+]

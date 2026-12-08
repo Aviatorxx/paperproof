@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "old": "author.pdf",
+  "new": "proof.pdf",
+  "metrics": {
+    "matched_tables": 1,
+    "compared_cells": 12,
+    "author_tables": 1,
+    "proof_tables": 1
+  },
+  "warnings": [],
+  "findings": [
+    {
+      "table": "2",
+      "title": "Transient response measurements",
+      "row": null,
+      "column": "Delay",
+      "kinds": [
+        "unit"
+      ],
+      "old": {
+        "text": "Delay (ms)",
+        "page": 1,
+        "bbox": [
+          191.0,
+          188.40234399999997,
+          251.771481,
+          198.40234399999997
+        ]
+      },
+      "new": {
+        "text": "Delay (s)",
+        "page": 1,
+        "bbox": [
+          191.0,
+          188.40234399999997,
+          241.351561,
+          198.40234399999997
+        ]
+      }
+    },
+    {
+      "table": "2",
+      "title": "Transient response measurements",
+      "row": "Pulse B",
+      "column": "Unit",
+      "kinds": [
+        "unit"
+      ],
+      "old": {
+        "text": "kPa",
+        "page": 1,
+        "bbox": [
+          527.0508,
+          240.40234399999997,
+          545.000019,
+          250.40234399999997
+        ]
+      },
+      "new": {
+        "text": "Pa",
+        "page": 1,
+        "bbox": [
+          532.8418,
+          240.40234399999997,
+          545.000003,
+          250.40234399999997
+        ]
+      }
+    }
+  ]
+}

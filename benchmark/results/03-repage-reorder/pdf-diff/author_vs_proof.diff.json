@@ -1,0 +1,474 @@
+{
+  "schema": 1,
+  "tool": {
+    "name": "pdfdiff",
+    "version": "0.1.0"
+  },
+  "old": {
+    "path": "fixtures/03-repage-reorder/author.pdf",
+    "pages": 1,
+    "page_sizes": [
+      [
+        612.0,
+        792.0
+      ]
+    ]
+  },
+  "new": {
+    "path": "fixtures/03-repage-reorder/proof.pdf",
+    "pages": 2,
+    "page_sizes": [
+      [
+        612.0,
+        792.0
+      ],
+      [
+        612.0,
+        792.0
+      ]
+    ]
+  },
+  "options": {
+    "ignore_case": false,
+    "ignore_punctuation": false,
+    "dehyphenate": true,
+    "page_threshold": 0.2,
+    "header_footer": null
+  },
+  "summary": {
+    "identical": false,
+    "changes": 4,
+    "insertions": 1,
+    "deletions": 0,
+    "replacements": 2,
+    "pages_inserted": 1,
+    "pages_deleted": 0
+  },
+  "page_changes": [
+    {
+      "id": 1,
+      "kind": "page_inserted",
+      "new_page": 1,
+      "after_old_page": 0,
+      "word_count": 26,
+      "preview": "Supplementary material This page provides context for the revised supplement. The site-level …"
+    }
+  ],
+  "page_map": [
+    [
+      null,
+      1
+    ],
+    [
+      1,
+      2
+    ]
+  ],
+  "changes": [
+    {
+      "id": 1,
+      "kind": "insert",
+      "old": {
+        "text": "",
+        "pages": [
+          1
+        ],
+        "rects": [],
+        "anchor": {
+          "page": 1,
+          "bbox": [
+            67.0,
+            188.4,
+            89.19,
+            198.4
+          ]
+        }
+      },
+      "new": {
+        "text": "Power",
+        "pages": [
+          2
+        ],
+        "rects": [
+          {
+            "page": 2,
+            "bbox": [
+              191.0,
+              188.4,
+              226.15,
+              198.4
+            ]
+          }
+        ]
+      },
+      "context": {
+        "before": "Table S1. Measurements by site Site",
+        "after": "Rate Offset"
+      }
+    },
+    {
+      "id": 2,
+      "kind": "replace",
+      "old": {
+        "text": "Power East 1.20e-3 -0.4 27 mW West 2.50e-3 −0.6 31 mW North 1.16e-3 0.3 18 mW South 2.66e-3 0.1 8 mW",
+        "pages": [
+          1
+        ],
+        "rects": [
+          {
+            "page": 1,
+            "bbox": [
+              439.0,
+              188.4,
+              474.15,
+              198.4
+            ]
+          },
+          {
+            "page": 1,
+            "bbox": [
+              67.0,
+              214.4,
+              88.58,
+              224.4
+            ]
+          },
+          {
+            "page": 1,
+            "bbox": [
+              191.0,
+              214.4,
+              229.38,
+              224.4
+            ]
+          },
+          {
+            "page": 1,
+            "bbox": [
+              315.0,
+              214.4,
+              334.51,
+              224.4
+            ]
+          },
+          {
+            "page": 1,
+            "bbox": [
+              439.0,
+              214.4,
+              474.53,
+              224.4
+            ]
+          },
+          {
+            "page": 1,
+            "bbox": [
+              67.0,
+              240.4,
+              92.17,
+              250.4
+            ]
+          },
+          {
+            "page": 1,
+            "bbox": [
+              191.0,
+              240.4,
+              229.38,
+              250.4
+            ]
+          },
+          {
+            "page": 1,
+            "bbox": [
+              315.0,
+              240.4,
+              339.28,
+              250.4
+            ]
+          },
+          {
+            "page": 1,
+            "bbox": [
+              439.0,
+              240.4,
+              474.53,
+              250.4
+            ]
+          },
+          {
+            "page": 1,
+            "bbox": [
+              67.0,
+              266.4,
+              94.97,
+              276.4
+            ]
+          },
+          {
+            "page": 1,
+            "bbox": [
+              191.0,
+              266.4,
+              229.38,
+              276.4
+            ]
+          },
+          {
+            "page": 1,
+            "bbox": [
+              315.0,
+              266.4,
+              330.9,
+              276.4
+            ]
+          },
+          {
+            "page": 1,
+            "bbox": [
+              439.0,
+              266.4,
+              474.53,
+              276.4
+            ]
+          },
+          {
+            "page": 1,
+            "bbox": [
+              67.0,
+              292.4,
+              96.07,
+              302.4
+            ]
+          },
+          {
+            "page": 1,
+            "bbox": [
+              191.0,
+              292.4,
+              229.38,
+              302.4
+            ]
+          },
+          {
+            "page": 1,
+            "bbox": [
+              315.0,
+              292.4,
+              330.9,
+              302.4
+            ]
+          },
+          {
+            "page": 1,
+            "bbox": [
+              439.0,
+              292.4,
+              468.17,
+              302.4
+            ]
+          }
+        ]
+      },
+      "new": {
+        "text": "North 18 MW 1.16e-3 0.3 West 31 mW 2.50e-3 0.6 South 8 mW 2.66e-3 0.1 East 27 mW 1.21e-3 -0.4",
+        "pages": [
+          2
+        ],
+        "rects": [
+          {
+            "page": 2,
+            "bbox": [
+              67.0,
+              214.4,
+              94.97,
+              224.4
+            ]
+          },
+          {
+            "page": 2,
+            "bbox": [
+              262.58,
+              214.4,
+              297.0,
+              224.4
+            ]
+          },
+          {
+            "page": 2,
+            "bbox": [
+              382.61,
+              214.4,
+              420.99,
+              224.4
+            ]
+          },
+          {
+            "page": 2,
+            "bbox": [
+              529.1,
+              214.4,
+              545.0,
+              224.4
+            ]
+          },
+          {
+            "page": 2,
+            "bbox": [
+              67.0,
+              240.4,
+              92.17,
+              250.4
+            ]
+          },
+          {
+            "page": 2,
+            "bbox": [
+              261.47,
+              240.4,
+              297.0,
+              250.4
+            ]
+          },
+          {
+            "page": 2,
+            "bbox": [
+              382.61,
+              240.4,
+              420.99,
+              250.4
+            ]
+          },
+          {
+            "page": 2,
+            "bbox": [
+              529.1,
+              240.4,
+              545.0,
+              250.4
+            ]
+          },
+          {
+            "page": 2,
+            "bbox": [
+              67.0,
+              266.4,
+              96.07,
+              276.4
+            ]
+          },
+          {
+            "page": 2,
+            "bbox": [
+              267.83,
+              266.4,
+              297.0,
+              276.4
+            ]
+          },
+          {
+            "page": 2,
+            "bbox": [
+              382.61,
+              266.4,
+              420.99,
+              276.4
+            ]
+          },
+          {
+            "page": 2,
+            "bbox": [
+              529.1,
+              266.4,
+              545.0,
+              276.4
+            ]
+          },
+          {
+            "page": 2,
+            "bbox": [
+              67.0,
+              292.4,
+              88.58,
+              302.4
+            ]
+          },
+          {
+            "page": 2,
+            "bbox": [
+              261.47,
+              292.4,
+              297.0,
+              302.4
+            ]
+          },
+          {
+            "page": 2,
+            "bbox": [
+              382.61,
+              292.4,
+              420.99,
+              302.4
+            ]
+          },
+          {
+            "page": 2,
+            "bbox": [
+              525.49,
+              292.4,
+              545.0,
+              302.4
+            ]
+          }
+        ]
+      },
+      "context": {
+        "before": "Rate Offset",
+        "after": "Conditions remained constant unless indicated in"
+      }
+    },
+    {
+      "id": 3,
+      "kind": "replace",
+      "old": {
+        "text": "1",
+        "pages": [
+          1
+        ],
+        "rects": [
+          {
+            "page": 1,
+            "bbox": [
+              549.5,
+              748.52,
+              554.0,
+              760.53
+            ]
+          }
+        ]
+      },
+      "new": {
+        "text": "2",
+        "pages": [
+          2
+        ],
+        "rects": [
+          {
+            "page": 2,
+            "bbox": [
+              549.5,
+              748.52,
+              554.0,
+              760.53
+            ]
+          }
+        ]
+      },
+      "context": {
+        "before": "PaperProof benchmark • Synthetic research data",
+        "after": ""
+      }
+    }
+  ],
+  "warnings": []
+}

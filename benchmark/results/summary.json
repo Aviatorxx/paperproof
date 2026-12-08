@@ -1,0 +1,382 @@
+{
+  "pdf_diff_commit": "6ffbc0462e7cc5180c91426bf64d9c9a8f53c56b",
+  "pdf_diff_version": "pdfdiff 0.1.0",
+  "pymupdf": "2.2",
+  "python": "3.12.16",
+  "pdfplumber": "0.11.9",
+  "cases": [
+    {
+      "case": "01-grid-edits",
+      "description": "Bordered table, isolated numeric, sign and unit edits",
+      "outside_scope": false,
+      "expected": 4,
+      "prototype": {
+        "exact": 4,
+        "localized": 4,
+        "unexpected": [],
+        "misses": [],
+        "unlocalized": []
+      },
+      "pdf_diff": {
+        "text_changes": 4,
+        "page_changes": 0,
+        "both_sides": 4,
+        "paired": 4,
+        "cells": [
+          {
+            "row": "Alpha",
+            "column": "Offset",
+            "kinds": [
+              "sign"
+            ],
+            "old_change_ids": [
+              1
+            ],
+            "new_change_ids": [
+              1
+            ],
+            "paired_change_ids": [
+              1
+            ]
+          },
+          {
+            "row": "Beta",
+            "column": "Accuracy",
+            "kinds": [
+              "number"
+            ],
+            "old_change_ids": [
+              2
+            ],
+            "new_change_ids": [
+              2
+            ],
+            "paired_change_ids": [
+              2
+            ]
+          },
+          {
+            "row": "Gamma",
+            "column": "Latency",
+            "kinds": [
+              "unit"
+            ],
+            "old_change_ids": [
+              3
+            ],
+            "new_change_ids": [
+              3
+            ],
+            "paired_change_ids": [
+              3
+            ]
+          },
+          {
+            "row": "Delta",
+            "column": "Offset",
+            "kinds": [
+              "number"
+            ],
+            "old_change_ids": [
+              4
+            ],
+            "new_change_ids": [
+              4
+            ],
+            "paired_change_ids": [
+              4
+            ]
+          }
+        ]
+      },
+      "warnings": [],
+      "sha256": {
+        "old": "066a299cb625387579700a25cf4b72456841caac83f28440f20ff60ca4713fd5",
+        "new": "c51108cf8ce1f7c5207a19db7d7688ad48dd6dd98533ed573e2099ba7b26f786"
+      },
+      "elapsed_ms": {
+        "prototype": 262,
+        "pdf_diff": 408
+      }
+    },
+    {
+      "case": "02-booktabs-units",
+      "description": "Three rules, unit in a heading and in a dedicated column",
+      "outside_scope": false,
+      "expected": 2,
+      "prototype": {
+        "exact": 2,
+        "localized": 2,
+        "unexpected": [],
+        "misses": [],
+        "unlocalized": []
+      },
+      "pdf_diff": {
+        "text_changes": 2,
+        "page_changes": 0,
+        "both_sides": 2,
+        "paired": 2,
+        "cells": [
+          {
+            "row": null,
+            "column": "Delay",
+            "kinds": [
+              "unit"
+            ],
+            "old_change_ids": [
+              1
+            ],
+            "new_change_ids": [
+              1
+            ],
+            "paired_change_ids": [
+              1
+            ]
+          },
+          {
+            "row": "Pulse B",
+            "column": "Unit",
+            "kinds": [
+              "unit"
+            ],
+            "old_change_ids": [
+              2
+            ],
+            "new_change_ids": [
+              2
+            ],
+            "paired_change_ids": [
+              2
+            ]
+          }
+        ]
+      },
+      "warnings": [],
+      "sha256": {
+        "old": "3c6d91ec673ea811b387b88d6a93b38daeae55cdc0c9ab143e1250b3753716c9",
+        "new": "9063d8d70db5b09df1e5228774d4f0b347f3a7ac1fec1d52155ef78b527eebfe"
+      },
+      "elapsed_ms": {
+        "prototype": 128,
+        "pdf_diff": 370
+      }
+    },
+    {
+      "case": "03-repage-reorder",
+      "description": "Table moves to page 2 and changes from grid to three rules, with row and column reordering",
+      "outside_scope": false,
+      "expected": 3,
+      "prototype": {
+        "exact": 3,
+        "localized": 3,
+        "unexpected": [],
+        "misses": [],
+        "unlocalized": []
+      },
+      "pdf_diff": {
+        "text_changes": 3,
+        "page_changes": 1,
+        "both_sides": 3,
+        "paired": 3,
+        "cells": [
+          {
+            "row": "East",
+            "column": "Rate",
+            "kinds": [
+              "number"
+            ],
+            "old_change_ids": [
+              2
+            ],
+            "new_change_ids": [
+              2
+            ],
+            "paired_change_ids": [
+              2
+            ]
+          },
+          {
+            "row": "West",
+            "column": "Offset",
+            "kinds": [
+              "sign"
+            ],
+            "old_change_ids": [
+              2
+            ],
+            "new_change_ids": [
+              2
+            ],
+            "paired_change_ids": [
+              2
+            ]
+          },
+          {
+            "row": "North",
+            "column": "Power",
+            "kinds": [
+              "unit"
+            ],
+            "old_change_ids": [
+              2
+            ],
+            "new_change_ids": [
+              2
+            ],
+            "paired_change_ids": [
+              2
+            ]
+          }
+        ]
+      },
+      "warnings": [],
+      "sha256": {
+        "old": "4f523b00564348debed8a0aa415ac8be70915b2428efb6503e3c6de24af56197",
+        "new": "5e734cec858b2edc810f502ec33cca30244dd13a84770f84a10c1c0a636b82f3"
+      },
+      "elapsed_ms": {
+        "prototype": 128,
+        "pdf_diff": 376
+      }
+    },
+    {
+      "case": "04-format-control",
+      "description": "Value-preserving typography, moving rows, and changed surrounding prose",
+      "outside_scope": false,
+      "expected": 0,
+      "prototype": {
+        "exact": 0,
+        "localized": 0,
+        "unexpected": [],
+        "misses": [],
+        "unlocalized": []
+      },
+      "pdf_diff": {
+        "text_changes": 6,
+        "page_changes": 0,
+        "both_sides": 0,
+        "paired": 0,
+        "cells": []
+      },
+      "warnings": [],
+      "sha256": {
+        "old": "0fcae386f2674728c78e8e713c1f4728953aa05562db0ef85cfae6aec47622c6",
+        "new": "c3bcc9ac3890aaf36f0509f54144782f5ca2864de1dc3fb70505b66ac8d33df0"
+      },
+      "elapsed_ms": {
+        "prototype": 76,
+        "pdf_diff": 369
+      }
+    },
+    {
+      "case": "05-swap",
+      "description": "Same value sequence, two values now belong to different named rows",
+      "outside_scope": false,
+      "expected": 2,
+      "prototype": {
+        "exact": 2,
+        "localized": 2,
+        "unexpected": [],
+        "misses": [],
+        "unlocalized": []
+      },
+      "pdf_diff": {
+        "text_changes": 2,
+        "page_changes": 0,
+        "both_sides": 0,
+        "paired": 0,
+        "cells": [
+          {
+            "row": "North",
+            "column": "Reading",
+            "kinds": [
+              "number"
+            ],
+            "old_change_ids": [],
+            "new_change_ids": [],
+            "paired_change_ids": []
+          },
+          {
+            "row": "South",
+            "column": "Reading",
+            "kinds": [
+              "number"
+            ],
+            "old_change_ids": [],
+            "new_change_ids": [],
+            "paired_change_ids": []
+          }
+        ]
+      },
+      "warnings": [],
+      "sha256": {
+        "old": "11a04abd4b80e4524ff909360ad70368ade86e43376a4ff255400477ba675f41",
+        "new": "2d19f06905dc0d91925040b75e1e26f5d216b44b82ee872b8335ce0595986c25"
+      },
+      "elapsed_ms": {
+        "prototype": 125,
+        "pdf_diff": 379
+      }
+    },
+    {
+      "case": "06-unruled-stress",
+      "description": "Unruled table outside v0 scope, with a known lost minus sign",
+      "outside_scope": true,
+      "expected": 1,
+      "prototype": {
+        "exact": 0,
+        "localized": 0,
+        "unexpected": [],
+        "misses": [
+          [
+            "6",
+            "One",
+            "Shift",
+            [
+              "sign"
+            ],
+            "−4.0",
+            "4.0"
+          ]
+        ],
+        "unlocalized": []
+      },
+      "pdf_diff": {
+        "text_changes": 1,
+        "page_changes": 0,
+        "both_sides": 1,
+        "paired": 1,
+        "cells": [
+          {
+            "row": "One",
+            "column": "Shift",
+            "kinds": [
+              "sign"
+            ],
+            "old_change_ids": [
+              1
+            ],
+            "new_change_ids": [
+              1
+            ],
+            "paired_change_ids": [
+              1
+            ]
+          }
+        ]
+      },
+      "warnings": [
+        "作者稿 · 第 1 页的表 6未能识别表头和数据行。",
+        "校样 · 第 1 页的表 6未能识别表头和数据行。"
+      ],
+      "sha256": {
+        "old": "1ceb739120ff5144b8b60c4beedbdaae6f1ac50a92f091ba63a5e620122b9597",
+        "new": "0bf82a90780562f7e49445f066cda423df0ccd5ec48e296f9fefd246d1080f77"
+      },
+      "elapsed_ms": {
+        "prototype": 75,
+        "pdf_diff": 376
+      }
+    }
+  ]
+}

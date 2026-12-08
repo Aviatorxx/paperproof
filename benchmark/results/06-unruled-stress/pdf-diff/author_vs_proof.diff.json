@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "tool": {
+    "name": "pdfdiff",
+    "version": "0.1.0"
+  },
+  "old": {
+    "path": "fixtures/06-unruled-stress/author.pdf",
+    "pages": 1,
+    "page_sizes": [
+      [
+        612.0,
+        792.0
+      ]
+    ]
+  },
+  "new": {
+    "path": "fixtures/06-unruled-stress/proof.pdf",
+    "pages": 1,
+    "page_sizes": [
+      [
+        612.0,
+        792.0
+      ]
+    ]
+  },
+  "options": {
+    "ignore_case": false,
+    "ignore_punctuation": false,
+    "dehyphenate": true,
+    "page_threshold": 0.2,
+    "header_footer": null
+  },
+  "summary": {
+    "identical": false,
+    "changes": 1,
+    "insertions": 0,
+    "deletions": 0,
+    "replacements": 1,
+    "pages_inserted": 0,
+    "pages_deleted": 0
+  },
+  "page_changes": [],
+  "page_map": [
+    [
+      1,
+      1
+    ]
+  ],
+  "changes": [
+    {
+      "id": 1,
+      "kind": "replace",
+      "old": {
+        "text": "−4.0",
+        "pages": [
+          1
+        ],
+        "rects": [
+          {
+            "page": 1,
+            "bbox": [
+              232.33,
+              214.4,
+              256.61,
+              224.4
+            ]
+          }
+        ]
+      },
+      "new": {
+        "text": "4.0",
+        "pages": [
+          1
+        ],
+        "rects": [
+          {
+            "page": 1,
+            "bbox": [
+              232.33,
+              214.4,
+              248.23,
+              224.4
+            ]
+          }
+        ]
+      },
+      "context": {
+        "before": "results extract Batch Shift Duration One",
+        "after": "42 s Two 2.2 19 s"
+      }
+    }
+  ],
+  "warnings": []
+}

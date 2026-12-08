@@ -1,0 +1,137 @@
+{
+  "schema": 1,
+  "tool": {
+    "name": "pdfdiff",
+    "version": "0.1.0"
+  },
+  "old": {
+    "path": "fixtures/02-booktabs-units/author.pdf",
+    "pages": 1,
+    "page_sizes": [
+      [
+        612.0,
+        792.0
+      ]
+    ]
+  },
+  "new": {
+    "path": "fixtures/02-booktabs-units/proof.pdf",
+    "pages": 1,
+    "page_sizes": [
+      [
+        612.0,
+        792.0
+      ]
+    ]
+  },
+  "options": {
+    "ignore_case": false,
+    "ignore_punctuation": false,
+    "dehyphenate": true,
+    "page_threshold": 0.2,
+    "header_footer": null
+  },
+  "summary": {
+    "identical": false,
+    "changes": 2,
+    "insertions": 0,
+    "deletions": 0,
+    "replacements": 2,
+    "pages_inserted": 0,
+    "pages_deleted": 0
+  },
+  "page_changes": [],
+  "page_map": [
+    [
+      1,
+      1
+    ]
+  ],
+  "changes": [
+    {
+      "id": 1,
+      "kind": "replace",
+      "old": {
+        "text": "(ms)",
+        "pages": [
+          1
+        ],
+        "rects": [
+          {
+            "page": 1,
+            "bbox": [
+              226.26,
+              188.4,
+              251.77,
+              198.4
+            ]
+          }
+        ]
+      },
+      "new": {
+        "text": "(s)",
+        "pages": [
+          1
+        ],
+        "rects": [
+          {
+            "page": 1,
+            "bbox": [
+              226.26,
+              188.4,
+              241.35,
+              198.4
+            ]
+          }
+        ]
+      },
+      "context": {
+        "before": "2. Transient response measurements Protocol Delay",
+        "after": "Amplitude Unit Pulse A 34.2 −7.1"
+      }
+    },
+    {
+      "id": 2,
+      "kind": "replace",
+      "old": {
+        "text": "kPa",
+        "pages": [
+          1
+        ],
+        "rects": [
+          {
+            "page": 1,
+            "bbox": [
+              527.05,
+              240.4,
+              545.0,
+              250.4
+            ]
+          }
+        ]
+      },
+      "new": {
+        "text": "Pa",
+        "pages": [
+          1
+        ],
+        "rects": [
+          {
+            "page": 1,
+            "bbox": [
+              532.84,
+              240.4,
+              545.0,
+              250.4
+            ]
+          }
+        ]
+      },
+      "context": {
+        "before": "−7.1 kPa Pulse B 41.8 -10.3",
+        "after": "Pulse C 36.4 5.1 kPa Pulse"
+      }
+    }
+  ],
+  "warnings": []
+}

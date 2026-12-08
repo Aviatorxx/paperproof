@@ -1,0 +1,382 @@
+{
+  "schema": 1,
+  "tool": {
+    "name": "pdfdiff",
+    "version": "0.1.0"
+  },
+  "old": {
+    "path": "fixtures/04-format-control/author.pdf",
+    "pages": 1,
+    "page_sizes": [
+      [
+        612.0,
+        792.0
+      ]
+    ]
+  },
+  "new": {
+    "path": "fixtures/04-format-control/proof.pdf",
+    "pages": 1,
+    "page_sizes": [
+      [
+        612.0,
+        792.0
+      ]
+    ]
+  },
+  "options": {
+    "ignore_case": false,
+    "ignore_punctuation": false,
+    "dehyphenate": true,
+    "page_threshold": 0.2,
+    "header_footer": null
+  },
+  "summary": {
+    "identical": false,
+    "changes": 6,
+    "insertions": 3,
+    "deletions": 1,
+    "replacements": 2,
+    "pages_inserted": 0,
+    "pages_deleted": 0
+  },
+  "page_changes": [],
+  "page_map": [
+    [
+      1,
+      1
+    ]
+  ],
+  "changes": [
+    {
+      "id": 1,
+      "kind": "insert",
+      "old": {
+        "text": "",
+        "pages": [
+          1
+        ],
+        "rects": [],
+        "anchor": {
+          "page": 1,
+          "bbox": [
+            210.08,
+            35.9,
+            280.9,
+            70.53
+          ]
+        }
+      },
+      "new": {
+        "text": "We summarize readings taken after the instruments stabilized.",
+        "pages": [
+          1
+        ],
+        "rects": [
+          {
+            "page": 1,
+            "bbox": [
+              58.0,
+              83.36,
+              356.61,
+              99.37
+            ]
+          }
+        ]
+      },
+      "context": {
+        "before": "Experimental results",
+        "after": "The"
+      }
+    },
+    {
+      "id": 2,
+      "kind": "insert",
+      "old": {
+        "text": "",
+        "pages": [
+          1
+        ],
+        "rects": [],
+        "anchor": {
+          "page": 1,
+          "bbox": [
+            58.0,
+            83.36,
+            76.66,
+            99.37
+          ]
+        }
+      },
+      "new": {
+        "text": "reference",
+        "pages": [
+          1
+        ],
+        "rects": [
+          {
+            "page": 1,
+            "bbox": [
+              381.27,
+              83.36,
+              425.9,
+              99.37
+            ]
+          }
+        ]
+      },
+      "context": {
+        "before": "The",
+        "after": "measurements"
+      }
+    },
+    {
+      "id": 3,
+      "kind": "replace",
+      "old": {
+        "text": "below are reported at steady state. The corresponding run protocols were held fixed across all reported samples.",
+        "pages": [
+          1
+        ],
+        "rects": [
+          {
+            "page": 1,
+            "bbox": [
+              151.31,
+              83.36,
+              500.88,
+              99.37
+            ]
+          },
+          {
+            "page": 1,
+            "bbox": [
+              58.0,
+              99.36,
+              241.96,
+              115.37
+            ]
+          }
+        ]
+      },
+      "new": {
+        "text": "used the same run protocols in each trial.",
+        "pages": [
+          1
+        ],
+        "rects": [
+          {
+            "page": 1,
+            "bbox": [
+              500.55,
+              83.36,
+              522.54,
+              99.37
+            ]
+          },
+          {
+            "page": 1,
+            "bbox": [
+              58.0,
+              99.36,
+              229.64,
+              115.37
+            ]
+          }
+        ]
+      },
+      "context": {
+        "before": "measurements",
+        "after": "Table 4. Calibration readings Standard Voltage"
+      }
+    },
+    {
+      "id": 4,
+      "kind": "delete",
+      "old": {
+        "text": "A -8.1 V 5 µs 1,250.0 Hz Reference",
+        "pages": [
+          1
+        ],
+        "rects": [
+          {
+            "page": 1,
+            "bbox": [
+              121.2,
+              214.4,
+              128.04,
+              224.4
+            ]
+          },
+          {
+            "page": 1,
+            "bbox": [
+              267.47,
+              214.4,
+              297.0,
+              224.4
+            ]
+          },
+          {
+            "page": 1,
+            "bbox": [
+              399.89,
+              214.4,
+              421.0,
+              224.4
+            ]
+          },
+          {
+            "page": 1,
+            "bbox": [
+              490.88,
+              214.4,
+              544.99,
+              224.4
+            ]
+          },
+          {
+            "page": 1,
+            "bbox": [
+              67.0,
+              240.4,
+              118.02,
+              250.4
+            ]
+          }
+        ]
+      },
+      "new": {
+        "text": "",
+        "pages": [
+          1
+        ],
+        "rects": [],
+        "anchor": {
+          "page": 1,
+          "bbox": [
+            67.0,
+            198.4,
+            118.02,
+            208.4
+          ]
+        }
+      },
+      "context": {
+        "before": "readings Standard Voltage Time Frequency Reference",
+        "after": "B −0.21 V 12 s"
+      }
+    },
+    {
+      "id": 5,
+      "kind": "replace",
+      "old": {
+        "text": "2e-3",
+        "pages": [
+          1
+        ],
+        "rects": [
+          {
+            "page": 1,
+            "bbox": [
+              506.57,
+              240.4,
+              529.05,
+              250.4
+            ]
+          }
+        ]
+      },
+      "new": {
+        "text": "0.002",
+        "pages": [
+          1
+        ],
+        "rects": [
+          {
+            "page": 1,
+            "bbox": [
+              500.42,
+              198.4,
+              529.04,
+              208.4
+            ]
+          }
+        ]
+      },
+      "context": {
+        "before": "B −0.21 V 12 s",
+        "after": "Hz Reference C 2.1 V −3.0"
+      }
+    },
+    {
+      "id": 6,
+      "kind": "insert",
+      "old": {
+        "text": "",
+        "pages": [
+          1
+        ],
+        "rects": [],
+        "anchor": {
+          "page": 1,
+          "bbox": [
+            532.23,
+            266.4,
+            545.0,
+            276.4
+          ]
+        }
+      },
+      "new": {
+        "text": "Reference A −8.1 V 5µs 1250.00 Hz",
+        "pages": [
+          1
+        ],
+        "rects": [
+          {
+            "page": 1,
+            "bbox": [
+              67.0,
+              250.4,
+              128.04,
+              260.4
+            ]
+          },
+          {
+            "page": 1,
+            "bbox": [
+              262.7,
+              250.4,
+              297.0,
+              260.4
+            ]
+          },
+          {
+            "page": 1,
+            "bbox": [
+              403.07,
+              250.4,
+              421.0,
+              260.4
+            ]
+          },
+          {
+            "page": 1,
+            "bbox": [
+              487.7,
+              250.4,
+              544.99,
+              260.4
+            ]
+          }
+        ]
+      },
+      "context": {
+        "before": "2.1 V −3.0 s 72 Hz",
+        "after": "Conditions remained constant unless indicated in"
+      }
+    }
+  ],
+  "warnings": []
+}
