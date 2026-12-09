@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "paperproof-cli"
 dynamic = ["version"]
-description = "Offline comparison for PDF proof tables and keyed CSV data"
+description = "Offline checks for PDF proof tables, keyed CSV data, and statistical claims"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE", "LICENSE-BITSTREAM-VERA", "LICENSE-PDF-DIFF", "THIRD_PARTY_NOTICES.md"]

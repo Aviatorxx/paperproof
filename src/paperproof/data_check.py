@@ -96,6 +96,30 @@ def evidence_value(entry):
     return magnitude, negative, unit or inline_unit
 
 
+def locate_table_cell(tables, position):
+    table_id, row_id, column_id = position
+    table = tables.get(table_id)
+    if table is None:
+        return None, "table_not_found"
+    row = table.rows.get(row_id)
+    column = table.columns.get(column_id)
+    if row is None or column is None:
+        return None, "row_or_column_not_found"
+    name, unit, _ = column
+    return (row[0], name, {**asdict(row[1][column_id]), "unit": unit}), ""
+
+
+def check_summary(checks):
+    metrics = {"requested": len(checks), "matched": sum(i["status"] == "match" for i in checks),
+               "mismatched": sum(i["status"] == "mismatch" for i in checks),
+               "unchecked": sum(i["status"] == "needs_review" for i in checks)}
+    if metrics["mismatched"]:
+        return metrics, "mismatches_found"
+    if metrics["unchecked"]:
+        return metrics, "partial_coverage" if metrics["matched"] else "no_coverage"
+    return metrics, "matches_in_scope"
+
+
 def check_cells(tables, entries):
     checks = []
     for line, (table_id, row_id, column_id), entry in entries:
@@ -103,24 +127,19 @@ def check_cells(tables, entries):
                 "csv": {"line": line, **{field: entry[field] for field in FIELDS[3:]}}, "pdf": None,
                 "status": "needs_review", "reason": "", "kinds": []}
         checks.append(item)
-        table = tables.get(table_id)
-        if table is None:
-            item["reason"] = "table_not_found"
+        located, reason = locate_table_cell(tables, (table_id, row_id, column_id))
+        if located is None:
+            item["reason"] = reason
             continue
-        row = table.rows.get(row_id)
-        column = table.columns.get(column_id)
-        if row is None or column is None:
-            item["reason"] = "row_or_column_not_found"
-            continue
-        name, heading_unit, _ = column
-        cell = row[1][column_id]
-        item.update(row=row[0], column=name, pdf={**asdict(cell), "unit": heading_unit})
+        row, column, printed = located
+        item.update(row=row, column=column, pdf=printed)
         expected = evidence_value(entry)
-        actual = scalar(cell.text)
+        actual = scalar(printed["text"])
         if expected is None or actual is None:
             item["reason"] = "source_value_unreadable" if expected is None else "pdf_value_unreadable"
             continue
         magnitude, negative, inline_unit = actual
+        heading_unit = printed["unit"]
         if inline_unit and heading_unit and inline_unit != heading_unit:
             item["reason"] = "conflicting_pdf_units"
             continue
@@ -196,14 +215,7 @@ def compare_pdf_data(pdf_source, csv_source, output=None):
         with pdfplumber.open(source) as pdf:
             tables, warnings = read_tables(pdf)
             checks = check_cells(tables, entries)
-            metrics = {"requested": len(checks), "matched": sum(i["status"] == "match" for i in checks),
-                       "mismatched": sum(i["status"] == "mismatch" for i in checks),
-                       "unchecked": sum(i["status"] == "needs_review" for i in checks)}
-            status = "matches_in_scope"
-            if metrics["mismatched"]:
-                status = "mismatches_found"
-            elif metrics["unchecked"]:
-                status = "partial_coverage" if metrics["matched"] else "no_coverage"
+            metrics, status = check_summary(checks)
             result = {"schema_version": 1, "mode": "pdf_vs_csv", "tool_version": __version__, "status": status,
                       "pdf_file": source.name, "csv_file": evidence.name, "metrics": metrics, "checks": checks,
                       "warnings": warnings, "review_required": bool(metrics["unchecked"] or warnings)}

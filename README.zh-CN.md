@@ -2,9 +2,9 @@
 
 **找出论文或实验数据改了什么，定位到原页或原始行。**
 
-PaperProof 可以对比两版 PDF 中的论文表格、用结果 CSV 核对论文，也可以按主键比较两份 CSV 快照。每条发现都能回查到原始文件的页码或行号。所有核对在本机完成，无需模型或 API 密钥。
+PaperProof 可以对比两版 PDF 表格、用源数据核对论文，也可以按主键比较两份 CSV。它能从分子、分母和基线复算百分比与提升幅度，再定位到 PDF 原页和数据行。所有核对在本机完成，无需模型或 API 密钥。
 
-[English](README.md) · **简体中文** · [快速开始](#快速开始) · [对比两份 CSV](#对比两份-csv) · [AI 与 Agent](#搭配-ai-和-agent) · [实测结果](#实测结果) · [发布版本](https://github.com/Aviatorxx/paperproof/releases)
+[English](README.md) · **简体中文** · [快速开始](#快速开始) · [核对统计口径](#核对统计口径) · [对比两份 CSV](#对比两份-csv) · [AI 与 Agent](#搭配-ai-和-agent) · [发布版本](https://github.com/Aviatorxx/paperproof/releases)
 
 ![PaperProof 在作者稿第 1 页和校样第 2 页高亮 18 mW 到 18 MW 的单位变化](docs/assets/proof-comparison.png)
 
@@ -15,7 +15,7 @@ PaperProof 可以对比两版 PDF 中的论文表格、用结果 CSV 核对论�
 用 [uv](https://docs.astral.sh/uv/getting-started/installation/) 安装发布包并运行内置样例。
 
 ```bash
-uv tool install https://github.com/Aviatorxx/paperproof/releases/download/v0.3.0/paperproof_cli-0.3.0-py3-none-any.whl
+uv tool install https://github.com/Aviatorxx/paperproof/releases/download/v0.4.0/paperproof_cli-0.4.0-py3-none-any.whl
 paperproof --demo
 ```
 
@@ -33,6 +33,16 @@ paperproof "作者稿.pdf" "出版校样.pdf" -o proof-report
 在源码目录运行 `uv tool install .` 即可从源码安装。已有 Python 3.11 或以上的虚拟环境，也可以运行 `python -m pip install .`，或把 `.` 换成 `.whl` 安装包路径。安装时获取依赖，之后可以离线比对和阅读报告。
 
 </details>
+
+## 核对统计口径
+
+从分子和分母重算百分比，也可以加上基线核对提升幅度。从 60% 到 66%，绝对提升是 **6 个百分点**，相对提升是 **10%**。通过规则指定公式和小数位数，再与论文原值比较。
+
+```bash
+paperproof check-stats 论文.pdf 结果.csv 规则.json -o proof-report/stats
+```
+
+报告标出用于计算的数据行和操作数，并可跳至高亮的 PDF 原值。支持编号表格的单元格和明确指定的 PDF 选区。 [规则与样例](docs/stats-check.md) · [公开数据实测](benchmark/stats/RESULTS.md)
 
 ## 对比两份 CSV
 
@@ -59,11 +69,12 @@ paperproof compare-csv examples/metrics-before.csv examples/metrics-after.csv \
 ```bash
 paperproof --json "作者稿.pdf" "出版校样.pdf"
 paperproof compare-csv 旧结果.csv 新结果.csv --key id --metric score --json --limit 50
+paperproof check-stats 论文.pdf 结果.csv 规则.json --json
 ```
 
 PDF 结果包含两侧物理页码和框选坐标。总结时一起查看 `status`、`review_required` 和覆盖范围。运行 `paperproof --schema` 或 `paperproof compare-csv --schema` 可查看输出格式。
 
-支持本地 MCP 的客户端可安装 `mcp` 扩展，并配置 `paperproof-mcp --root /输入文件目录`。只读工具包括 `compare_pdfs`、`check_pdf_data` 和 `compare_csv`。CSV 输出提供两侧原始行号，限制返回详情数量时仍保留完整汇总。 [接入说明](docs/agent.md) · [可复制的 Agent 工作流](skills/paperproof/SKILL.md)
+支持本地 MCP 的客户端可安装 `mcp` 扩展，并配置 `paperproof-mcp --root /输入文件目录`。只读工具包括 `compare_pdfs`、`check_pdf_data`、`compare_csv` 和 `check_stats`。 [接入说明](docs/agent.md) · [可复制的 Agent 工作流](skills/paperproof/SKILL.md)
 
 ## 实测结果
 
@@ -72,6 +83,7 @@ PDF 结果包含两侧物理页码和框选坐标。总结时一起查看 `statu
 | 四对 arXiv 原始版本，人工抽查 53 个单元格 | **14/14** 处真实数值变化均定位到两份 PDF 的原格。抽查范围内 **0** 条错误数值告警，PDF_Diff 也定位到全部 14 处变化。 |
 | 六对预设变化的合成文档 | **12/12** 处变化全部定位，涵盖数值、单位和负号。 |
 | 三套公开 CSV 数据 | 独立的精确算术核验与 NASA GISTEMP、OWID Energy 和约翰斯·霍普金斯大学 CSSE 数据上的逐项输出一致。对 CSSE 另用较粗的国家字段作主键，共识别出 **11** 个冲突键。 [实测细节](benchmark/csv/RESULTS.md) |
+| 四组公开 PDF 和源数据，117 项统计声明 | 独立核对了复算值和原页定位。95 项一致，18 项与输入值存在差异，4 项待核对。额外设置的三个错误对照全部检出。 [统计口径实测](benchmark/stats/RESULTS.md) |
 
 真实样例还覆盖了一张连续三页的续表。完全无横线的对照另用 LiveBench 的 PDF 制作，单独计分。以上是对列出样例的实测。 [方法与完整结果](benchmark/real/RESULTS.md) · [核查记录](benchmark/real/audit.json)
 

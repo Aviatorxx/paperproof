@@ -12,6 +12,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 DEMO = Path(distribution("paperproof-cli").locate_file("paperproof/demo"))
+EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 
 
 def blank_pdf(path):
@@ -181,6 +182,61 @@ class InstalledCLI(unittest.TestCase):
         uncovered = json.loads(self.cli(*args).stdout)
         self.assertEqual((uncovered["status"], uncovered["review_required"]), ("no_coverage", True))
 
+    def test_stats_check_separates_percent_points_and_relative_change(self):
+        output = self.root / "stats"
+        proof = self.root / "paper #.pdf"
+        shutil.copyfile(DEMO / "proof.pdf", proof)
+        finish = self.cli("check-stats", proof, EXAMPLES / "stats-data.csv", EXAMPLES / "stats-rules.json",
+                          "--json", "-o", output)
+        self.assertEqual(finish.returncode, 0, finish.stderr)
+        result = json.loads(finish.stdout)
+        self.assertEqual(result["metrics"], {"requested": 3, "matched": 2, "mismatched": 1, "unchecked": 0})
+        items = result["checks"]
+        self.assertEqual([(c["calculation"]["rounded"], c["calculation"]["unit"], c["status"]) for c in items],
+                         [("0.6", "%", "match"), ("0.1", "pp", "match"), ("0.2", "%", "mismatch")])
+        self.assertEqual([c["pdf"]["page"] for c in items], [2, 2, 2])
+        self.assertEqual([[s["lines"] for s in c["sources"]] for c in items], [[[4]], [[3], [2]], [[3], [2]]])
+        report = (output / "index.html").read_text(encoding="utf-8")
+        self.assertIn("paper%20%23.pdf#page=2", report)
+        self.assertIn("stats-data.csv · 行 3", report)
+        self.assertIn("基线 · stats-data.csv · 行 2", report)
+
+    def test_stats_check_half_up_and_unresolved_sources(self):
+        def ref(row):
+            return {"key": [row], "numerator": "hits", "denominator": "total"}
+
+        def check(row, current, baseline, operation="percentage_points"):
+            return {"target": {"table": "S1", "row": row, "column": "Offset"}, "operation": operation,
+                    "current": ref(current), "baseline": ref(baseline), "decimals": 1}
+
+        data, rules = self.root / "data.csv", self.root / "rules.json"
+        data.write_text("run,hits,total\nbase,1000,10000\ncurrent,965,10000\n"
+                        "zero,0,100\ninvalid,2,0\nrepeated,2,10\nrepeated,2,10\n", encoding="utf-8")
+        entries = [check("East", "current", "base"),
+                   check("North", "current", "zero", "relative_change"),
+                   check("West", "invalid", "base"), check("South", "repeated", "base")]
+        config = {"key_columns": ["run"], "checks": entries}
+        rules.write_text(json.dumps(config), encoding="utf-8")
+        args = ("check-stats", DEMO / "proof.pdf", data, rules, "--json")
+        done = self.cli(*args)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        result = json.loads(done.stdout)
+        self.assertTrue(result["review_required"])
+        self.assertEqual(result["status"], "partial_coverage")
+        self.assertEqual(result["checks"][0]["calculation"]["rounded"], "-0.4")
+        self.assertEqual([item["issues"] for item in result["checks"]],
+                         [[], ["zero_baseline"], ["invalid_ratio"], ["duplicate_source_key"]])
+        self.assertEqual(result["checks"][-1]["sources"][0]["lines"], [6, 7])
+        entries[0]["target"]["column"] = "Power"
+        rules.write_text(json.dumps(config), encoding="utf-8")
+        unit = json.loads(self.cli(*args).stdout)
+        self.assertEqual(unit["checks"][0]["kinds"], ["unit"])
+        entries[0]["decimals"] = True
+        rules.write_text(json.dumps(config), encoding="utf-8")
+        invalid = self.cli(*args)
+        self.assertEqual(invalid.returncode, 2)
+        self.assertEqual(json.loads(invalid.stdout)["error"]["code"], "invalid_rules")
+
     @unittest.skipUnless(importlib.util.find_spec("mcp"), "install the MCP extra")
     def test_mcp_stdio_compare_and_root(self):
         from jsonschema import Draft202012Validator
@@ -198,7 +254,7 @@ class InstalledCLI(unittest.TestCase):
             async with stdio_client(config) as (read, write), ClientSession(read, write) as session:
                 await session.initialize()
                 tools = (await session.list_tools()).tools
-                self.assertEqual({tool.name for tool in tools}, {"compare_pdfs", "check_pdf_data", "compare_csv"})
+                self.assertEqual({tool.name for tool in tools}, {"compare_pdfs", "check_pdf_data", "compare_csv", "check_stats"})
                 self.assertTrue(all(tool.annotations.readOnlyHint for tool in tools))
                 actual = await session.call_tool("compare_pdfs", {"author_pdf": "author.pdf", "proof_pdf": "proof.pdf"})
                 uncovered = await session.call_tool("compare_pdfs", {"author_pdf": "blank.pdf", "proof_pdf": "blank.pdf"})
@@ -216,6 +272,11 @@ class InstalledCLI(unittest.TestCase):
                             "metric_columns": ["value"], "tolerances": {"value": "0.00001"}, "limit": 5}
                 csv_diff = await session.call_tool("compare_csv", csv_args)
                 csv_outside = await session.call_tool("compare_csv", {**csv_args, "old_csv": "../results.csv"})
+                for name in ("stats-data.csv", "stats-rules.json"):
+                    shutil.copyfile(EXAMPLES / name, self.root / name)
+                stats_args = {"paper_pdf": "proof.pdf", "data_csv": "stats-data.csv", "rules_json": "stats-rules.json"}
+                stats = await session.call_tool("check_stats", stats_args)
+                stats_outside = await session.call_tool("check_stats", {**stats_args, "rules_json": "../stats-rules.json"})
             self.assertFalse(actual.isError, actual.content)
             self.assertFalse(uncovered.isError, uncovered.content)
             self.assertTrue(outside.isError)
@@ -243,7 +304,19 @@ class InstalledCLI(unittest.TestCase):
                                "--metric", "value", "--tolerance", "value=0.00001", "--limit", "5", "--json")
             self.assertEqual(csv_diff.structuredContent, json.loads(cli_csv.stdout))
             self.assertEqual(csv_diff.structuredContent["metrics"]["within_tolerance"], 1)
+            self.assertFalse(stats.isError, stats.content)
+            self.assertTrue(stats_outside.isError)
+            self.assertIn("outside_root", stats_outside.content[0].text)
+            stats_schema = json.loads(self.cli("check-stats", "--schema").stdout)
+            Draft202012Validator.check_schema(stats_schema)
+            Draft202012Validator(stats_schema).validate(stats.structuredContent)
+            rules_schema = json.loads(self.cli("check-stats", "--rules-schema").stdout)
+            Draft202012Validator.check_schema(rules_schema)
+            Draft202012Validator(rules_schema).validate(json.loads((self.root / "stats-rules.json").read_text()))
+            stats_cli = self.cli("check-stats", "proof.pdf", "stats-data.csv", "stats-rules.json", "--json")
+            self.assertEqual(stats.structuredContent, json.loads(stats_cli.stdout))
             self.assertEqual({file.name for file in self.root.iterdir()},
-                             {"author.pdf", "proof.pdf", "blank.pdf", "results.csv", "revised.csv"})
+                             {"author.pdf", "proof.pdf", "blank.pdf", "results.csv", "revised.csv",
+                              "stats-data.csv", "stats-rules.json"})
 
         asyncio.run(asyncio.wait_for(exchange(), timeout=30))

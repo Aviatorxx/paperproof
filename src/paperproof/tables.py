@@ -16,7 +16,7 @@ NUMBER = re.compile(
     r"(?:\.[0-9]*)?|\.[0-9]+)(?P<exponent>[eE][+-]?[0-9]+)?\s*(?P<unit>.*?)"
 )
 UNIT_TOKEN = re.compile(
-    r"(?:%|‰|°(?:C|F)?|dB|[Kk]iB|[MGT]iB|[kMGT]?B|rpm|mol|m?in|kg|h|"
+    r"(?:%|‰|pp|°(?:C|F)?|dB|[Kk]iB|[MGT]iB|[kMGT]?B|rpm|mol|m?in|kg|h|"
     r"[pnumµcdkMGT]?(?:s|g|A|K|m|V|W|J|Hz|Pa|L|l|eV|F|N|Ω))"
     r"(?:\^?[+-]?[0-9]+)?"
 )
@@ -54,6 +54,8 @@ def key(text):
 
 def normalize_unit(text):
     text = unicodedata.normalize("NFKC", text).translate(CHARACTERS).replace("⋅", "·").strip()
+    if text.casefold() in {"pp", "p.p", "p.p.", "percentage point", "percentage points", "个百分点"}:
+        return "pp"
     text = re.sub(r"\s*([/·^])\s*", r"\1", text)
     return re.sub(r"\s+", "·", text)
 

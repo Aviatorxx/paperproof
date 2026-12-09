@@ -1,6 +1,6 @@
 # PaperProof for AI agents
 
-Use the CLI when the agent can run a local command. Use the stdio MCP server when the client exposes local tools. Both return the same structured evidence for PDF-to-PDF, PDF-to-CSV, and CSV-to-CSV checks with the same arguments and detail limit.
+Use the CLI when the agent can run a local command. Use the stdio MCP server when the client exposes local tools. Both return the same structured evidence when called with the same files and options.
 
 ## CLI and JSON
 
@@ -11,6 +11,8 @@ paperproof --schema
 paperproof check-data paper.pdf evidence.csv --json
 paperproof compare-csv old.csv new.csv --key id --metric score --json --limit 50
 paperproof compare-csv --schema
+paperproof check-stats paper.pdf results.csv rules.json --json
+paperproof check-stats --rules-schema
 ```
 
 `--json` emits one JSON object to stdout. Omit `-o` for a results-only call. Exit code `0` means the comparison ran. Exit code `2` signals invalid CLI usage or an execution error. Expected execution errors return `status: "error"` and an `error` object in JSON mode. Usage errors are written to stderr.
@@ -38,7 +40,7 @@ uv tool dir --bin
 To install the published wheel with MCP support, run the following command.
 
 ```bash
-uv tool install 'paperproof-cli[mcp] @ https://github.com/Aviatorxx/paperproof/releases/download/v0.3.0/paperproof_cli-0.3.0-py3-none-any.whl'
+uv tool install 'paperproof-cli[mcp] @ https://github.com/Aviatorxx/paperproof/releases/download/v0.4.0/paperproof_cli-0.4.0-py3-none-any.whl'
 ```
 
 Use the absolute path to `paperproof-mcp` from the directory printed above. Configure the client to start it with the shared manuscript directory as `--root`. For example, a client that accepts an `mcpServers` JSON configuration can use:
@@ -63,6 +65,7 @@ The server reads local files under `--root` and returns structured JSON. Use pat
 | `compare_pdfs` | `author_pdf`, `proof_pdf` |
 | `check_pdf_data` | `paper_pdf`, `evidence_csv` |
 | `compare_csv` | `old_csv`, `new_csv`, `key_columns`, `metric_columns`, optional `tolerances` and `limit` |
+| `check_stats` | `paper_pdf`, `data_csv`, `rules_json` |
 
 Example arguments for `compare_csv`. The optional tolerances use decimal strings. The default limit is 50 findings with full counts.
 
@@ -78,3 +81,5 @@ Example arguments for `compare_csv`. The optional tolerances use decimal strings
 ```
 
 The [PaperProof workflow](../skills/paperproof/SKILL.md) can be copied into an agent's workflow library or given to a shell-capable assistant as instructions.
+
+When preparing statistical rules, confirm the numerator, denominator, baseline, and display convention against the source. Call `check_stats` after saving the rules. For each finding, cite the original PDF page and the relevant CSV line or lines. Surface missing data separately from a computed discrepancy. [Statistical rules guide](stats-check.md)

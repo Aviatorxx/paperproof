@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PaperProof statistical checks",
+  "type": "object",
+  "required": ["key_columns", "checks"],
+  "additionalProperties": false,
+  "properties": {
+    "key_columns": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/name"}},
+    "checks": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/check"}}
+  },
+  "$defs": {
+    "name": {"type": "string", "pattern": "\\S"},
+    "operand": {
+      "type": "object", "required": ["key", "numerator", "denominator"], "additionalProperties": false,
+      "properties": {
+        "key": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/name"}},
+        "numerator": {"$ref": "#/$defs/name"}, "denominator": {"$ref": "#/$defs/name"}
+      }
+    },
+    "target": {
+      "oneOf": [
+        {
+          "type": "object", "required": ["table", "row", "column"], "additionalProperties": false,
+          "properties": {
+            "table": {"$ref": "#/$defs/name"}, "row": {"$ref": "#/$defs/name"}, "column": {"$ref": "#/$defs/name"}
+          }
+        },
+        {
+          "type": "object", "required": ["page", "bbox"], "additionalProperties": false,
+          "properties": {
+            "page": {"type": "integer", "minimum": 1},
+            "bbox": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number", "exclusiveMinimum": -1e10, "exclusiveMaximum": 1e10}},
+            "label": {"$ref": "#/$defs/name"}
+          }
+        }
+      ]
+    },
+    "check": {
+      "type": "object", "required": ["target", "operation", "current", "decimals"], "additionalProperties": false,
+      "properties": {
+        "target": {"$ref": "#/$defs/target"},
+        "operation": {"enum": ["percentage", "percentage_points", "relative_change"]},
+        "current": {"$ref": "#/$defs/operand"}, "baseline": {"$ref": "#/$defs/operand"},
+        "decimals": {"type": "integer", "minimum": 0, "maximum": 12},
+        "display": {"enum": ["percent", "fraction", "pp"]}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"operation": {"const": "percentage"}}},
+          "then": {"not": {"required": ["baseline"]}, "properties": {"display": {"enum": ["percent", "fraction"]}}},
+          "else": {"required": ["baseline"]}
+        },
+        {
+          "if": {"properties": {"operation": {"const": "percentage_points"}}},
+          "then": {"properties": {"display": {"enum": ["pp", "percent"]}}}
+        },
+        {
+          "if": {"properties": {"operation": {"const": "relative_change"}}},
+          "then": {"properties": {"display": {"const": "percent"}}}
+        }
+      ]
+    }
+  }
+}

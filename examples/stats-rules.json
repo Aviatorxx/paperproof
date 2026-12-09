@@ -1,0 +1,26 @@
+{
+  "key_columns": ["run"],
+  "checks": [
+    {
+      "target": {"table": "S1", "row": "West", "column": "Offset"},
+      "operation": "percentage",
+      "current": {"key": ["comparison"], "numerator": "correct", "denominator": "total"},
+      "display": "fraction",
+      "decimals": 1
+    },
+    {
+      "target": {"table": "S1", "row": "South", "column": "Offset"},
+      "operation": "percentage_points",
+      "current": {"key": ["current"], "numerator": "correct", "denominator": "total"},
+      "baseline": {"key": ["baseline"], "numerator": "correct", "denominator": "total"},
+      "decimals": 1
+    },
+    {
+      "target": {"table": "S1", "row": "North", "column": "Offset"},
+      "operation": "relative_change",
+      "current": {"key": ["current"], "numerator": "correct", "denominator": "total"},
+      "baseline": {"key": ["baseline"], "numerator": "correct", "denominator": "total"},
+      "decimals": 1
+    }
+  ]
+}

@@ -2,9 +2,9 @@
 
 **Find what changed in a paper or dataset, down to the page or row.**
 
-PaperProof compares scientific tables across PDF versions, checks a paper against a results CSV, and compares two CSV snapshots by primary key. It reports the source page or row for each finding. All comparisons run locally and need no model or API key.
+PaperProof compares scientific tables across PDF versions, checks a paper against source data, and compares two CSV snapshots by primary key. It can also recompute percentages and changes from numerators, denominators, and baselines. All checks run locally and cite the original page or data line.
 
-**English** · [简体中文](README.zh-CN.md) · [Quick start](#quick-start) · [CSV comparison](#compare-two-csv-snapshots) · [AI and agents](#ai-and-agents) · [Benchmark](#benchmark) · [Releases](https://github.com/Aviatorxx/paperproof/releases)
+**English** · [简体中文](README.zh-CN.md) · [Quick start](#quick-start) · [Statistical claims](#recompute-statistical-claims) · [CSV comparison](#compare-two-csv-snapshots) · [AI and agents](#ai-and-agents) · [Releases](https://github.com/Aviatorxx/paperproof/releases)
 
 ![PaperProof highlights a unit change, 18 mW to 18 MW, on page 1 of the draft and page 2 of the proof](docs/assets/proof-comparison.png)
 
@@ -15,7 +15,7 @@ PaperProof compares scientific tables across PDF versions, checks a paper agains
 Install the release wheel with [uv](https://docs.astral.sh/uv/getting-started/installation/) and run the bundled demo.
 
 ```bash
-uv tool install https://github.com/Aviatorxx/paperproof/releases/download/v0.3.0/paperproof_cli-0.3.0-py3-none-any.whl
+uv tool install https://github.com/Aviatorxx/paperproof/releases/download/v0.4.0/paperproof_cli-0.4.0-py3-none-any.whl
 paperproof --demo
 ```
 
@@ -33,6 +33,16 @@ Open `proof-report/index.html` in your browser. Each finding has before and afte
 From a source checkout, run `uv tool install .`. In a Python 3.11+ virtual environment, you can also use `python -m pip install .` or pass the wheel path in place of `.`. Installation fetches Python dependencies. Comparisons and reports work offline.
 
 </details>
+
+## Recompute statistical claims
+
+Use source numerators and denominators to check a printed percentage. Add a baseline to compare two rates. For example, a move from 60% to 66% is an increase of **6 percentage points** or **10% relative to baseline**. The rules name the intended calculation and the number of decimal places.
+
+```bash
+paperproof check-stats paper.pdf results.csv rules.json -o proof-report/stats
+```
+
+The report links to the original PDF page and shows the CSV lines and operands used in each calculation. It covers numbered table cells and explicitly selected PDF regions. [Rules and worked example](docs/stats-check.md) · [Public benchmarks](benchmark/stats/RESULTS.md)
 
 ## Compare two CSV snapshots
 
@@ -59,11 +69,12 @@ Shell-capable agents and scripts can read the JSON output.
 ```bash
 paperproof --json "author draft.pdf" "publisher proof.pdf"
 paperproof compare-csv old.csv new.csv --key id --metric score --json --limit 50
+paperproof check-stats paper.pdf results.csv rules.json --json
 ```
 
 PDF findings include both physical page numbers and bounding boxes. Check `status`, `review_required`, and the coverage before summarizing. Use `paperproof --schema` or `paperproof compare-csv --schema` for the result formats.
 
-For a client with local MCP support, install the `mcp` extra and configure `paperproof-mcp --root /path/to/input-files`. The read-only tools are `compare_pdfs`, `check_pdf_data`, and `compare_csv`. CSV results include `old_lines`, `new_lines`, and full counts even if the detailed findings are capped. [MCP and CLI setup](docs/agent.md) · [Copyable agent workflow](skills/paperproof/SKILL.md)
+For a client with local MCP support, install the `mcp` extra and configure `paperproof-mcp --root /path/to/input-files`. The read-only tools are `compare_pdfs`, `check_pdf_data`, `compare_csv`, and `check_stats`. [MCP and CLI setup](docs/agent.md) · [Copyable agent workflow](skills/paperproof/SKILL.md)
 
 ## Benchmark
 
@@ -72,6 +83,7 @@ For a client with local MCP support, install the `mcp` extra and configure `pape
 | Four original arXiv version pairs, 53 manually examined cells | Located **14/14** verified numeric changes on both pages, with **0** incorrect numeric alerts in the examined cells. PDF_Diff also located all 14 changes. |
 | Six synthetic pairs with known edits | Located **12/12** changes covering numbers, units, and minus signs. |
 | Three public CSV datasets | A separate exact-arithmetic check agreed with all reported findings for NASA GISTEMP, OWID Energy, and Johns Hopkins CSSE. The CSSE files also exposed **11** collisions under a deliberately coarse country key. [CSV test details](benchmark/csv/RESULTS.md) |
+| Four public PDF and data cases, 117 statistical claims | Verified original PDF locations and independently checked recomputations. The sample includes 95 matches, 18 input discrepancies, four unchecked values, and three additional controlled errors that were all detected. [Statistical benchmark](benchmark/stats/RESULTS.md) |
 
 The arXiv sample also covers a three-page continued table. The fully unruled comparison used a separate control derived from the LiveBench PDFs. These are measured results on the listed samples. [Method and results](benchmark/real/RESULTS.md) · [Recorded audit](benchmark/real/audit.json)
 

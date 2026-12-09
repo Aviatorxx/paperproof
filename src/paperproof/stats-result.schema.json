@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PaperProof statistical check result v1",
+  "type": "object",
+  "required": ["schema_version", "mode", "tool_version", "status"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "mode": {"const": "stats_vs_pdf"},
+    "tool_version": {"type": "string"},
+    "status": {"enum": ["matches_in_scope", "mismatches_found", "partial_coverage", "no_coverage", "error"]},
+    "pdf_file": {"type": "string"}, "csv_file": {"type": "string"}, "rules_file": {"type": "string"},
+    "metrics": {
+      "type": "object", "required": ["requested", "matched", "mismatched", "unchecked"],
+      "additionalProperties": {"type": "integer", "minimum": 0}
+    },
+    "warnings": {"type": "array", "items": {"type": "string"}},
+    "review_required": {"type": "boolean"},
+    "checks": {"type": "array", "items": {"$ref": "#/$defs/check"}},
+    "error": {
+      "type": "object", "required": ["code", "message"],
+      "properties": {"code": {"type": "string"}, "message": {"type": "string"}}
+    }
+  },
+  "if": {"properties": {"status": {"const": "error"}}},
+  "then": {"required": ["error"]},
+  "else": {"required": ["pdf_file", "csv_file", "rules_file", "metrics", "checks", "warnings", "review_required"]},
+  "$defs": {
+    "operand": {
+      "type": "object", "required": ["column", "value"],
+      "properties": {"column": {"type": "string"}, "value": {"type": ["string", "null"]}}
+    },
+    "check": {
+      "type": "object", "required": ["target", "operation", "sources", "calculation", "pdf", "status", "issues", "kinds"],
+      "properties": {
+        "target": {"type": "object"},
+        "operation": {"enum": ["percentage", "percentage_points", "relative_change"]},
+        "sources": {
+          "type": "array", "minItems": 1, "maxItems": 2,
+          "items": {
+            "type": "object", "required": ["role", "key", "lines", "numerator", "denominator", "rate", "issue"],
+            "properties": {
+              "role": {"enum": ["current", "baseline"]},
+              "key": {"type": "object", "additionalProperties": {"type": "string"}},
+              "lines": {"type": "array", "items": {"type": "integer", "minimum": 2}},
+              "numerator": {"$ref": "#/$defs/operand"}, "denominator": {"$ref": "#/$defs/operand"},
+              "rate": {"type": ["string", "null"]}, "issue": {"type": "string"}
+            }
+          }
+        },
+        "calculation": {
+          "type": "object", "required": ["unit", "display", "rounding", "decimals", "exact", "rounded"],
+          "properties": {
+            "unit": {"enum": ["%", "pp"]}, "display": {"enum": ["percent", "fraction", "pp"]},
+            "rounding": {"const": "half_up"}, "decimals": {"type": "integer", "minimum": 0, "maximum": 12},
+            "exact": {"type": ["string", "null"]}, "rounded": {"type": ["string", "null"]}
+          }
+        },
+        "pdf": {
+          "type": ["object", "null"], "required": ["text", "page", "bbox", "unit"],
+          "properties": {
+            "text": {"type": "string"}, "page": {"type": "integer", "minimum": 1}, "unit": {"type": "string"},
+            "bbox": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}},
+            "value": {"type": "string"}
+          }
+        },
+        "status": {"enum": ["match", "mismatch", "needs_review"]},
+        "issues": {"type": "array", "items": {"type": "string"}},
+        "kinds": {"type": "array", "items": {"enum": ["number", "unit"]}}
+      }
+    }
+  }
+}
