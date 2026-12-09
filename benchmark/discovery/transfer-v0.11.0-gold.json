@@ -1,0 +1,149 @@
+{
+  "protocol": "Additional papers chosen after the first batch returned no candidates in either version. These references were fixed before running either executable on these PDFs. The discovery implementation is unchanged from the first batch.",
+  "papers": {
+    "segformer": {
+      "url": "https://papers.neurips.cc/paper_files/paper/2021/file/64f1f27bf1b4ec22924fd0acb550c235-Paper.pdf",
+      "sha256": "3942b2c082df794d828940ad46f81001b041902193b1c9f68be964138bb4b12c",
+      "pairs": [
+        {
+          "claim": "SegFormer-B5 Cityscapes validation, abstract to the baseline comparison table",
+          "value": "84.0",
+          "left": [
+            1,
+            419.1,
+            440.1
+          ],
+          "right": [
+            7,
+            476.7,
+            532.1
+          ]
+        },
+        {
+          "claim": "SegFormer-B5 Cityscapes validation, introduction to the baseline comparison table",
+          "value": "84.0",
+          "left": [
+            2,
+            437.3,
+            613.5
+          ],
+          "right": [
+            7,
+            476.7,
+            532.1
+          ]
+        },
+        {
+          "claim": "SegFormer-B5 ADE20K validation, introduction to the baseline comparison table",
+          "value": "51.8",
+          "left": [
+            2,
+            278.4,
+            635.3
+          ],
+          "right": [
+            7,
+            386.2,
+            532.1
+          ]
+        },
+        {
+          "claim": "SegFormer-B5 ADE20K validation, results to the baseline comparison table",
+          "value": "51.8",
+          "left": [
+            8,
+            283.1,
+            635.9
+          ],
+          "right": [
+            7,
+            386.2,
+            532.1
+          ]
+        },
+        {
+          "claim": "SegFormer-B5 Cityscapes validation, results to the baseline comparison table",
+          "value": "84.0",
+          "left": [
+            8,
+            386.7,
+            717.7
+          ],
+          "right": [
+            7,
+            476.7,
+            532.1
+          ]
+        }
+      ],
+      "different_scope": [
+        {
+          "claim": "SegFormer's stated relative 1.8% gain versus its absolute Cityscapes validation mIoU",
+          "left_value": "1.8",
+          "right_value": "84.0",
+          "left": [
+            2,
+            200.4,
+            624.4
+          ],
+          "right": [
+            7,
+            476.7,
+            532.1
+          ]
+        }
+      ]
+    },
+    "hrvit": {
+      "url": "https://openaccess.thecvf.com/content/CVPR2022/papers/Gu_Multi-Scale_High-Resolution_Vision_Transformer_for_Semantic_Segmentation_CVPR_2022_paper.pdf",
+      "sha256": "ead7bb61d7dcb3c734ba3ef5cd34d6ef8522c47b4cf440a4596235a79d0908d8",
+      "pairs": [
+        {
+          "claim": "HRViT-b3 Cityscapes validation, abstract to Table 4",
+          "value": "83.16",
+          "left": [
+            1,
+            243.4,
+            488.6
+          ],
+          "right": [
+            7,
+            258.6,
+            420.8
+          ]
+        },
+        {
+          "claim": "HRViT-b3 Cityscapes validation, introduction to Table 4",
+          "value": "83.16",
+          "left": [
+            2,
+            271,
+            660.9
+          ],
+          "right": [
+            7,
+            258.6,
+            420.8
+          ]
+        }
+      ],
+      "different_scope": [
+        {
+          "claim": "HRViT aggregate +1.78 mIoU improvement versus absolute Cityscapes validation score",
+          "left_value": "1.78",
+          "right_value": "83.16",
+          "left": [
+            1,
+            190.2,
+            512.5
+          ],
+          "right": [
+            7,
+            258.6,
+            420.8
+          ]
+        }
+      ]
+    }
+  }
+}
