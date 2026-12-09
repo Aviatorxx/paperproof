@@ -1,50 +1,55 @@
 # Automatic discovery audit · 自动关联实测
 
-PaperProof v0.11.0 retained all **63/83** pinned references previously found in a 27-paper replay. On the five papers from v0.10.0's blind tests, it reduced other-scope options from **108 to 48** while retaining all five previously located references. On five fresh PDFs, both versions located **4/18** and had the same review burden.
+PaperProof v0.12.0 found **15/18** references in the previous five-paper blind set, up from **4/18**. It kept all previously found references across the 32-paper regression suite, bringing the total from **67/101 to 78/101**. On five fresh PDFs, both releases found **8/16**. The new release reduced wrong-scope options from **25 to 23** and completed a scan that previously failed.
 
-27 篇原样例共 83 组参考关联，上一版找回的 **63 组全部保留**。上一版的五篇盲测转入回归后，范围组错配选项从 **108 降到 48**，原找到的 5 组全部保留。五篇新论文上两版都找回 **4/18**，待确认规模也相同。
+上轮五篇盲测转入回归后，从 **4/18 提至 15/18**。32 篇回归已找到的参考关联全部保留，整体从 **67/101 提至 78/101**。五篇独立盲测两版均为 **8/16**，新版将范围组的错配选项从 **25 个减到 23 个**，并完成了一篇原先报错的 PDF 扫描。
 
 ## Regression · 原样例回归
 
-| Suite or paper | v0.10.0 found | v0.11.0 found | Missed | Flat false alarms | Flagged flat pairs | Scope groups | Other-scope options, old → new |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| Earlier 22 PDFs | 58/66 | 58/66 | 8 | 0 | 113 | 25 | 67 → 67 |
-| DDP | 2/2 | 2/2 | 0 | 0 | 0 | 5 | 45 → 5 |
-| DataFormer | 1/5 | 1/5 | 4 | 0 | 2 | 1 | 15 → 1 |
-| ECENet | 2/3 | 2/3 | 1 | 1 | 3 | 3 | 14 → 14 |
-| SCARF | 0/4 | 0/4 | 4 | 0 | 0 | 0 | 0 → 0 |
-| SegNeXt | 0/3 | 0/3 | 3 | 1 | 1 | 3 | 34 → 28 |
-| **All 27 PDFs** | **63/83** | **63/83** | **20** | **2** | **119** | **37** | **175 → 115** |
+| Paper or suite | v0.11.0 found | v0.12.0 found | Missed | Flat false alarms, old → new | Flagged flat pairs | Scope groups / options / wrong-scope options |
+|---|---:|---:|---:|---:|---:|---:|
+| Earlier 27 papers | 63/83 | 63/83 | 20 | 2 → 2 | 119 | 37 / 149 / 115 |
+| FASeg | 0/4 | 4/4 | 0 | 0 → 0 | 4 | 0 / 0 / 0 |
+| ViT-P | 0/5 | 5/5 | 0 | 0 → 0 | 0 | 9 / 44 / 36 |
+| DA-VPT | 0/2 | 2/2 | 0 | 0 → 0 | 2 | 0 / 0 / 0 |
+| SegFormer | 2/5 | 2/5 | 3 | 0 → 0 | 0 | 11 / 24 / 22 |
+| HRViT | 2/2 | 2/2 | 0 | 2 → 0 | 0 | 2 / 6 / 4 |
+| **Previous five-paper blind set** | **4/18** | **15/18** | **3** | **2 → 0** | **6** | **22 / 74 / 62** |
 
-- **DDP.** The same-page Cityscapes results 82.95 and 83.21 still reach their respective Table 2 cells on p. 6. The first claim specifies step 1 and the second step 3. Each review group now presents only its stated step, with both scales when the text gives no scale. The equal 83.21 on a Swin-S row remains excluded. Across the whole DDP output, all five previously accepted associations remain available, including three outside the two pinned references. [DDP PDF](https://openaccess.thecvf.com/content/ICCV2023/papers/Ji_DDP_Diffusion_Model_for_Dense_Visual_Prediction_ICCV_2023_paper.pdf#page=6)
-- **DataFormer.** Comparisons with gains such as 6.29% and 4.34% no longer propose matches to absolute table scores. The correct 40.41 match remains available from p. 7 to p. 8 and still needs the class option selected. Comparator scores 38.02% and 35.05% each narrow to the stated class protocol, retaining their two formerly accepted options. [DataFormer PDF](https://openaccess.thecvf.com/content/CVPR2025W/NTIRE/papers/Abid_DataFormer_Differential_Additive_Transformer_for_Lightweight_Semantic_Segmentation_CVPRW_2025_paper.pdf#page=8)
-- **SegNeXt.** The 1.6- and 3.3-point comparisons in the results stop generating absolute-score options. The abstract's 2.0% gain still produces incorrect scope options, and the existing incorrect flat parameter-count pair remains flagged. [SegNeXt PDF](https://proceedings.neurips.cc/paper_files/paper/2022/file/08050f40fff41616ccfc3080e60a301a-Paper-Conference.pdf)
+- **FASeg.** The original crop excluded the pre-rule header and stopped at an internal rule. With both sections visible, the stated backbone order maps the four ADE20K single-scale mIoU scores on p. 6 to four separate cells in Table 1 on p. 5. All four are reviewable direct candidates. [FASeg PDF](https://openaccess.thecvf.com/content/CVPR2023/papers/He_Dynamic_Focus-Aware_Positional_Queries_for_Semantic_Segmentation_CVPR_2023_paper.pdf#page=5)
+- **ViT-P.** Recovering the dataset headings, scale labels and composite model row enabled links for Cityscapes 87.4, ADE20K 63.6 and COCO-Stuff-164K 53.5 on pp. 1 and 6–8. The nine groups still include 36 wrong-scope options. The two p. 1 abstract claims have correct coordinates and are labelled as body text in the discovery output. [ViT-P PDF](https://openaccess.thecvf.com/content/CVPR2026/papers/Shahabodini_The_Missing_Point_in_Vision_Transformers_for_Universal_Image_Segmentation_CVPR_2026_paper.pdf#page=6)
+- **DA-VPT.** The FGVC mean heading, the DA-VPT+ suffix and the supervised ImageNet-21K ViT-B scope identify the two 91.94 cells in Tables 1 and 3 on p. 7. The Table 3 check matches. The Table 1 cell has no explicit percent sign or unit, so its unit verdict stays at `needs_review`. [DA-VPT PDF](https://openaccess.thecvf.com/content/CVPR2025/papers/Ren_DA-VPT_Semantic-Guided_Visual_Prompt_Tuning_for_Vision_Transformers_CVPR_2025_paper.pdf#page=7)
+- **HRViT.** The parameter descriptions following 55.4% and 9% now keep those numbers out of mIoU matches. Both 83.16 Cityscapes claims remain available with Table 4 on p. 7. Wrong-scope alternatives dropped from 13 to 4. [HRViT PDF](https://openaccess.thecvf.com/content/CVPR2022/papers/Gu_Multi-Scale_High-Resolution_Vision_Transformer_for_Semantic_Segmentation_CVPR_2022_paper.pdf#page=7)
 
-DDP 与 DataFormer 合计，范围组选项从 68 个减为 12 个，其中错配从 60 个降到 6 个。DDP 按步数排除其他行，原文没有说明尺度的组仍保留两列。DataFormer 保留绝对分数和明确标注类别数的比较对象分数，提升幅度留给相应统计口径的核对。
+FASeg 按正文顺序找回四个骨干网络的分数，ViT-P 找回三个数据集的五组关联，DA-VPT 找回同一页上两张表的 FGVC 均值。HRViT 两条参数量误报已清除，原两条 mIoU 关联仍在。ViT-P 暂有 36 个错配选项，其第 1 页的两处摘要原文也被标成了正文。DA-VPT 表 1 的单位仍需核对。
 
 ## Independent blind tests · 独立盲测
 
-The three first-batch PDFs and location labels were pinned at [2f23e25](https://github.com/Aviatorxx/paperproof/commit/2f23e25). Both versions emitted zero candidates on that batch. We then pinned two additional PDFs at [492f2d0](https://github.com/Aviatorxx/paperproof/commit/492f2d0) before running either version on those files. Both batches used the same implementation frozen at [7256697](https://github.com/Aviatorxx/paperproof/commit/7256697).
+The first three PDFs and their point-level references were pinned at [131693f](https://github.com/Aviatorxx/paperproof/commit/131693f), with the first release candidate frozen at [6fc356d](https://github.com/Aviatorxx/paperproof/commit/6fc356d). FADC's printed rule extended beyond the visible page and its scan failed in both v0.11.0 and the first candidate. Two more PDF manifests were pinned at [ab48faf](https://github.com/Aviatorxx/paperproof/commit/ab48faf) before clipping rule-based crops to the visible page at [d3ddc42](https://github.com/Aviatorxx/paperproof/commit/d3ddc42). The two additional papers were run only after that fix. No discovery rules were tuned to the blind scores.
 
-| Paper | v0.10.0 found | v0.11.0 found | Missed | Flat false alarms | Flagged flat pairs | Scope groups / options / other-scope options |
+| Paper | v0.11.0 found | v0.12.0 found | Missed | Flat false alarms | Flagged flat pairs | Scope groups / options / wrong-scope options |
 |---|---:|---:|---:|---:|---:|---:|
-| FASeg | 0/4 | 0/4 | 4 | 0 | 0 | 0 / 0 / 0 |
-| ViT-P | 0/5 | 0/5 | 5 | 0 | 0 | 0 / 0 / 0 |
-| DA-VPT | 0/2 | 0/2 | 2 | 0 | 0 | 0 / 0 / 0 |
-| SegFormer | 2/5 | 2/5 | 3 | 0 | 0 | 11 / 24 / 22 |
-| HRViT | 2/2 | 2/2 | 0 | 2 | 2 | 6 / 15 / 13 |
-| **Total** | **4/18** | **4/18** | **14** | **2** | **2** | **17 / 39 / 35** |
+| SegMAN | 3/4 | 3/4 | 1 | 1 | 2 | 5 / 16 / 9 |
+| GPS | 0/2 | 0/2 | 2 | 5 | 6 | 0 / 0 / 0 |
+| FADC | 0/3, scan failed | 0/3 | 3 | 0 | 0 | 0 / 0 / 0 |
+| ViT-CoMer | 3/5 | 3/5 | 2 | 0 | 0 | 5 / 10 / 7 |
+| OffSeg | 2/2 | 2/2 | 0 | 0 | 3 | 3 / 8 / 7 |
+| **Total** | **8/16** | **8/16** | **8** | **6** | **11** | **13 / 34 / 23** |
 
-SegFormer located the abstract's 84.0 Cityscapes result and the introduction's 51.8 ADE20K result in the baseline table on p. 7. Both verified options require review. HRViT located both 83.16 Cityscapes references. Its two false alarms linked parameter-count changes (55.4% fewer and 9% more) to absolute mIoU. Both versions excluded all six specific negative controls. In the first batch, zero emitted candidates means all 11 pinned references were missed. [SegFormer PDF](https://papers.neurips.cc/paper_files/paper/2021/file/64f1f27bf1b4ec22924fd0acb550c235-Paper.pdf#page=7) · [HRViT PDF](https://openaccess.thecvf.com/content/CVPR2022/papers/Gu_Multi-Scale_High-Resolution_Vision_Transformer_for_Semantic_Segmentation_CVPR_2022_paper.pdf#page=7)
+- **Missed.** SegMAN's ImageNet-1K encoder accuracy, both GPS fine-tuning means, all three FADC links, and both ViT-CoMer-L scores of 55.6 in Tables 5 and 6 were missed. FADC now completes the scan and emits an empty candidate list.
+- **False alarms.** The six ordinary false alarms comprise one SegMAN pair and five GPS pairs. All six fixed negative controls were excluded by v0.12.0. In v0.11.0 the FADC control could not be evaluated due to the scan failure.
+- **Review.** The table counts flagged flat pairs and grouped alternatives separately. Flagged flat pairs may include false alarms. The five papers had 14 groups and 36 options in v0.11.0. Both removed options were wrong-scope SegMAN alternatives.
 
-首批三篇两版都未输出候选，11 组参考全部漏报。随后在冻结相同规则的情况下追加两篇，各找回 2 组。两条普通误报均来自 HRViT 把参数量变化配到 mIoU，且都已标为待确认。
+新版漏报 8 组，普通误报 6 条，另有 11 条单列候选标为待确认，其中可以包含误报。范围组仍有 13 组、34 个选项，其中 23 个错配。FADC 已能完成扫描，三组目标仍待找回。
 
-Both versions scanned the same PDF bytes. Every emitted candidate was reviewed at a limit of 500 with no truncation. A reference counts as found only when both physical locations and the intended scope can be verified. A valid option in an ambiguous group contributes to that count and still requires confirmation. Flat false alarms and other-scope alternatives are counted separately.
+Both releases received the same PDF bytes. Each successful scan was audited at a limit of 500 with no truncation. A reference counts as found if both physical locations and the scope match the pinned label. A correct option in a scope group counts as found and still needs human confirmation. The manifests contain the original publication links, SHA-256 hashes, and locations for all positive and negative reference pairs.
 
 ## Reproduce · 复现
 
-Install v0.11.0 and optionally provide a separate v0.10.0 executable. [First blind labels](blind-v0.11.0-gold.json) · [Additional blind labels](transfer-v0.11.0-gold.json) · [Candidate audit](audit-v0.11.0.json) · [v0.10.0 audit](https://github.com/Aviatorxx/paperproof/blob/v0.10.0/benchmark/discovery/RESULTS.md)
+Install v0.12.0 on your path. Optionally pass a separate v0.11.0 executable to replay both. The runner checks the original PDF hashes and both locations before counting a hit.
 
 ```bash
-python3 benchmark/discovery/run.py proof-report/discovery-audit --baseline /path/to/v0.10.0/paperproof
+python3 benchmark/discovery/run.py proof-report/discovery-audit --baseline /path/to/v0.11.0/paperproof
 ```
+
+[First blind labels](blind-v0.12.0-gold.json) · [Additional blind labels](transfer-v0.12.0-gold.json) · [Candidate audit](audit-v0.12.0.json) · [v0.11.0 audit](https://github.com/Aviatorxx/paperproof/blob/v0.11.0/benchmark/discovery/RESULTS.md)

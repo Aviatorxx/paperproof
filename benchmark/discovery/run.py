@@ -38,8 +38,12 @@ def discover(command, source, output=None):
     args = [command, "discover-links", str(source), "--json", "--limit", "500"]
     if output is not None:
         args.extend(["-o", str(output)])
-    result = json.loads(subprocess.check_output(args))
-    assert not result["candidates_omitted"] and not result.get("scope_options_omitted", 0), source
+    process = subprocess.run(args, capture_output=True, check=False)
+    result = json.loads(process.stdout)
+    if process.returncode:
+        assert result["status"] == "error", (source, process.stderr)
+    else:
+        assert not result["candidates_omitted"] and not result.get("scope_options_omitted", 0), source
     return result
 
 
@@ -127,6 +131,11 @@ def audit_suite(root, work, gold_file, audits, commands):
             result = discover(command, source)
             version = alias or result["tool_version"]
             labels = audits[version][name]
+            if result["status"] == "error":
+                assert result["error"]["code"] == labels.get("scan_error"), (name, version, result["error"])
+                print(f"{name} {version}: scan failed ({labels['scan_error']}); 0/{len(paper['pairs'])} references")
+                continue
+            assert "scan_error" not in labels, (name, version)
             direct, selected_options = audit_candidates(name, result, labels)
             options = [option for group in result.get("scope_groups", []) for option in group["options"]]
             missed = [index for index, pair in enumerate(paper["pairs"], 1)
@@ -148,7 +157,7 @@ def audit_suite(root, work, gold_file, audits, commands):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("workdir", type=Path)
-    parser.add_argument("--baseline", help="optional path to the separately installed v0.10.0 executable")
+    parser.add_argument("--baseline", help="optional path to the separately installed v0.11.0 executable")
     parser.add_argument("--initial", help="optional path to the executable built at the first frozen commit ca33bda")
     args = parser.parse_args()
     work = args.workdir.resolve()
@@ -160,11 +169,13 @@ def main():
     original = json.loads((root / "audit-v0.7.0.json").read_text(encoding="utf-8"))
     previous = json.loads((root / "audit-v0.9.0.json").read_text(encoding="utf-8"))["0.9.0"]
     latest = json.loads((root / "audit-v0.10.0.json").read_text(encoding="utf-8"))
-    audits = json.loads((root / "audit-v0.11.0.json").read_text(encoding="utf-8"))
-    audits["0.10.0"] = {**previous, **latest["0.10.0"], **audits["0.10.0"]}
-    audits["0.11.0"] = {**previous, **latest["0.10.0"], **audits["0.11.0"]}
+    prior = json.loads((root / "audit-v0.11.0.json").read_text(encoding="utf-8"))
+    audits = json.loads((root / "audit-v0.12.0.json").read_text(encoding="utf-8"))
+    carry = {**previous, **latest["0.10.0"], **prior["0.11.0"]}
+    audits["0.11.0"] = {**carry, **audits["0.11.0"]}
+    audits["0.12.0"] = {**carry, **audits["0.12.0"]}
     audits["first_frozen_candidate"] = latest["first_frozen_candidate"]
-    totals = [lookup(work, name, audits["0.11.0"][name]) for name in original]
+    totals = [lookup(work, name, audits["0.12.0"][name]) for name in original]
     print(f"Recovered {sum(matches for matches, _ in totals)}/{sum(total for _, total in totals)} manually linked pairs.")
     commands = [("paperproof", None)]
     if args.baseline:
@@ -176,7 +187,9 @@ def main():
                          ("v10-blind", "blind-v0.10.0-gold.json"),
                          ("v10-transfer", "transfer-v0.10.0-gold.json"),
                          ("v11-blind", "blind-v0.11.0-gold.json"),
-                         ("v11-transfer", "transfer-v0.11.0-gold.json")):
+                         ("v11-transfer", "transfer-v0.11.0-gold.json"),
+                         ("v12-blind", "blind-v0.12.0-gold.json"),
+                         ("v12-transfer", "transfer-v0.12.0-gold.json")):
         initial = [(args.initial, "first_frozen_candidate")] if args.initial and folder == "v10-blind" else []
         audit_suite(root, work / folder, gold, audits, commands + initial)
 

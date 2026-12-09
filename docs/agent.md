@@ -44,7 +44,7 @@ uv tool dir --bin
 To install the published wheel with MCP support, run the following command.
 
 ```bash
-uv tool install 'paperproof-cli[mcp] @ https://github.com/Aviatorxx/paperproof/releases/download/v0.11.0/paperproof_cli-0.11.0-py3-none-any.whl'
+uv tool install 'paperproof-cli[mcp] @ https://github.com/Aviatorxx/paperproof/releases/download/v0.12.0/paperproof_cli-0.12.0-py3-none-any.whl'
 ```
 
 Use the absolute path to `paperproof-mcp` from the directory printed above. Configure the client to start it with the shared manuscript directory as `--root`. For example, a client that accepts an `mcpServers` JSON configuration can use:
@@ -92,4 +92,4 @@ The [PaperProof workflow](../skills/paperproof/SKILL.md) can be copied into an a
 
 When preparing statistical rules, confirm the numerator, denominator, baseline, and display convention against the source. Call `check_stats` after saving the rules. For each finding, cite the original PDF page and the relevant CSV line or lines. Surface missing data separately from a computed discrepancy. [Statistical rules guide](stats-check.md)
 
-For consistency within a paper, start with `discover_links` and present `candidates` and `scope_groups` with the model variant, pretraining, dataset, evaluation scale, inference steps, class count when supplied, review reason, and both locations. Ask the user to choose at most one option per scope group. Check both `candidates_omitted` and `scope_options_omitted` before presenting the results. After the user confirms specific IDs, send only those IDs to `check_candidates`. For a known pair the scanner misses, use phrase search and explicit links. [Automatic discovery guide](discovery.md) · [Manual rules guide](consistency.md)
+For consistency within a paper, start with `discover_links` and present `candidates` and `scope_groups` with both source locations and the review reason. Include the model variant, backbone, pretraining, dataset, evaluation scale, inference steps, and class count when available. Ask the user to choose at most one option per scope group. Check both `candidates_omitted` and `scope_options_omitted` before presenting the results. After the user confirms specific IDs, send only those IDs to `check_candidates`. For a known pair the scanner misses, use phrase search and explicit links. [Automatic discovery guide](discovery.md) · [Manual rules guide](consistency.md)
