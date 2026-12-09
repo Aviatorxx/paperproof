@@ -1,0 +1,149 @@
+{
+  "protocol": "Two independent PDFs fixed after the first run found a genuine page-crop failure on FADC and before repairing that failure. Neither PDF was scanned with PaperProof before freezing its reference labels.",
+  "papers": {
+    "vitcomer": {
+      "url": "https://openaccess.thecvf.com/content/CVPR2024/papers/Xia_ViT-CoMer_Vision_Transformer_with_Convolutional_Multi-scale_Feature_Interaction_for_Dense_CVPR_2024_paper.pdf",
+      "sha256": "77f19e8d8f88b6fb7400f28a7dc05f636aed76b8e0f7dabb847944d027fe8318",
+      "pairs": [
+        {
+          "claim": "ViT-CoMer-L Mask2Former ADE20K, abstract to Table 7",
+          "value": "62.1",
+          "left": [
+            1,
+            273.5,
+            538.3
+          ],
+          "right": [
+            7,
+            537,
+            134.4
+          ]
+        },
+        {
+          "claim": "ViT-CoMer-L Mask2Former ADE20K, introduction to Table 7",
+          "value": "62.1",
+          "left": [
+            2,
+            405.4,
+            440.1
+          ],
+          "right": [
+            7,
+            537,
+            134.4
+          ]
+        },
+        {
+          "claim": "ViT-CoMer-S ADE20K multi-scale, results to Table 5",
+          "value": "47.7",
+          "left": [
+            7,
+            161.3,
+            539.6
+          ],
+          "right": [
+            7,
+            243.6,
+            199.3
+          ]
+        },
+        {
+          "claim": "ViT-CoMer-L ADE20K multi-scale in main comparison, results to Table 5",
+          "value": "55.6",
+          "left": [
+            7,
+            162.6,
+            575.5
+          ],
+          "right": [
+            7,
+            243.6,
+            288.6
+          ]
+        },
+        {
+          "claim": "ViT-CoMer-L with ImageNet-22K pretraining, multi-scale ADE20K, results to Table 6",
+          "value": "55.6",
+          "left": [
+            7,
+            226.1,
+            672.8
+          ],
+          "right": [
+            7,
+            241.7,
+            402.8
+          ]
+        }
+      ],
+      "different_scope": [
+        {
+          "claim": "ViT-CoMer-L gain on Swin-L versus absolute mIoU",
+          "left_value": "2.1",
+          "right_value": "55.6",
+          "left": [
+            7,
+            276,
+            575.5
+          ],
+          "right": [
+            7,
+            243.6,
+            288.6
+          ]
+        }
+      ]
+    },
+    "offseg": {
+      "url": "https://openaccess.thecvf.com/content/ICCV2025/papers/Zhang_Revisiting_Efficient_Semantic_Segmentation_Learning_Offsets_for_Better_Spatial_and_ICCV_2025_paper.pdf",
+      "sha256": "5c1df1b876520e85ebcbed5fc3260f8edfd4def1a76729b154597bac359def4b",
+      "pairs": [
+        {
+          "claim": "OffSeg-B ADE20K absolute mIoU, results to Table 2",
+          "value": "45.9",
+          "left": [
+            6,
+            197.7,
+            648.9
+          ],
+          "right": [
+            6,
+            316.5,
+            279.5
+          ]
+        },
+        {
+          "claim": "OffSeg-L ADE20K absolute mIoU, results to Table 2",
+          "value": "48.5",
+          "left": [
+            6,
+            257.6,
+            684.8
+          ],
+          "right": [
+            6,
+            316.5,
+            361.2
+          ]
+        }
+      ],
+      "different_scope": [
+        {
+          "claim": "OffSeg-B FLOPs reduction versus its absolute ADE20K score",
+          "left_value": "35",
+          "right_value": "45.9",
+          "left": [
+            6,
+            170.2,
+            672.8
+          ],
+          "right": [
+            6,
+            316.5,
+            279.5
+          ]
+        }
+      ]
+    }
+  }
+}
