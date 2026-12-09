@@ -1,0 +1,40 @@
+{
+  "protocol": "Three independent PDFs, SHA-256 digests and manually verified physical PDF coordinates fixed before modifying rules. The comparable claims specify benchmark, split, and scale where applicable. Equal numbers printed for a different scope are negative controls.",
+  "papers": {
+    "muster": {
+      "url": "https://arxiv.org/pdf/2211.13928v1",
+      "sha256": "ef4c571e9ef7f8374a8cee6020e0381fa5f36aff5ed35c40d4488d68dbea0ae9",
+      "pairs": [
+        {"claim":"UperFormer best ADE20K single-scale mIoU, abstract to Table 5", "value":"50.18", "left":[1,247.7,601.4], "right":[8,346.1,285.7]},
+        {"claim":"UperFormer best ADE20K multi-scale mIoU, abstract to Table 5", "value":"51.8", "left":[1,143.4,613.3], "right":[8,390.7,285.7]}
+      ]
+    },
+    "segvit": {
+      "url": "https://papers.neurips.cc/paper_files/paper/2022/file/20189b1aaa8edbb6d8bd6c1067ab5f3f-Paper-Conference.pdf",
+      "sha256": "50e82f2b3f0d94259f08f3263c972831d4b53e28ccce9e93a8ae6557e3cb6c62",
+      "pairs": [
+        {"claim":"SegViT COCO-Stuff-10K mIoU, introduction to Table 2", "value":"50.3", "left":[2,278.3,432.7], "right":[7,429.4,645.9]},
+        {"claim":"SegViT COCO-Stuff-10K mIoU, results to Table 2", "value":"50.3", "left":[7,190,413.1], "right":[7,429.4,645.9]},
+        {"claim":"SegViT PASCAL-Context mIoU for 59 classes, introduction to Table 3", "value":"65.3", "left":[2,461.5,421.8], "right":[8,394.4,310.6]},
+        {"claim":"SegViT PASCAL-Context mIoU for 59 classes, results to Table 3", "value":"65.3", "left":[7,344.5,695.7], "right":[8,394.4,310.6]},
+        {"claim":"SegViT PASCAL-Context mIoU for 60 classes, results to Table 3", "value":"59.3", "left":[7,389,695.7], "right":[8,458.8,310.6]}
+      ],
+      "different_scope": [
+        {"claim":"SegViT COCO-Stuff claim versus SETR-MLA ADE20K score in Table 1", "value":"50.3", "left":[7,190,413.1], "right":[7,462,254.2]}
+      ]
+    },
+    "kilt": {
+      "url": "https://aclanthology.org/2024.lrec-main.530.pdf",
+      "sha256": "ddc162a54b9e04cc6b81450830e15c55731b72395d3a5d8abc3faccf9611edd7",
+      "pairs":[
+        {"claim":"KILT-dialogue experimental validation count after resplitting, Appendix A to Table 7", "value":"3054", "left":[8,101.3,287.5], "right":[8,229.7,368.8]},
+        {"claim":"KILT-dialogue experimental test count after resplitting, Appendix A to Table 7", "value":"3054", "left":[8,206.6,275.5], "right":[8,265.2,368.8]},
+        {"claim":"KILT-dialogue experimental training count after resplitting, Appendix A to Table 7", "value":"60680", "left":[8,276.1,311.4], "right":[8,173.2,368.8]}
+      ],
+      "different_scope":[
+        {"claim":"Experimental validation count versus same-sized experimental test split", "value":"3054", "left":[8,101.3,287.5], "right":[8,265.2,368.8]},
+        {"claim":"Experimental test count versus same-sized experimental validation split", "value":"3054", "left":[8,206.6,275.5], "right":[8,229.7,368.8]}
+      ]
+    }
+  }
+}
