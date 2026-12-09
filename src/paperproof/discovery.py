@@ -10,7 +10,8 @@ import re
 from .alignment import cell_from
 from .consistency import ABSOLUTE, APPROXIMATE, BASIS, normalize
 from .discovery_layout import (
-    DELTA_ROW, VISION_METRICS, aggregate_table_cells, line_text, split_name, split_table_counts, table_bands,
+    DELTA_ROW, SEGMENTATION_DATASET, VISION_METRICS, aggregate_table_cells, line_text, scale_name, split_name,
+    split_table_counts, table_bands,
     vision_table_cells,
 )
 from .relative_links import indexed_words, relative_links, words_at
@@ -46,7 +47,7 @@ DATASETS = re.compile(
     r"|ILSVRC2012|CIFAR[- ]*(?:100|10)|"
     r"GSM8K|MMLU(?:-Pro)?|MATH-500|MBPP(?:-test|-train)?|HumanEval|TriviaQA|MS[ -]?COCO|"
     r"SVHN|MNIST|LibriSpeech|SQuAD(?:[- ]?v?2(?:\.0)?)?|WMT[0-9]{2}|GLUE|SuperGLUE|"
-    r"Cityscapes|ADE20K|Penn Treebank|WikiText[- ]?(?:2|103))\b", re.I)
+    r"Cityscapes|ADE20K|PASCAL[- ]Context|COCO[- ]Stuff(?:[- ]10K)?|Penn Treebank|WikiText[- ]?(?:2|103))\b", re.I)
 MODEL_TOKEN = re.compile(r"\b[A-Za-z][A-Za-z0-9]*(?:(?:[-_][A-Za-z0-9]+)|(?:-\s+[a-z][A-Za-z0-9]*))*\b")
 MIXED_CASE = re.compile(r"[a-z][A-Z]")
 FIGURE = re.compile(r"^(?:Figure|Fig\.)\s+[A-Z]?\d+(?:[.-]\d+)*(?:[.:]|\s+[–—])", re.I)
@@ -85,7 +86,7 @@ COMMON = frozenset("""
     results same score scores shown shows significantly table test tested testing than their them then
     these this those training transfer using value values with within work works imagenet
 """.split())
-ROLE_ORDER = {"abstract": 0, "body": 1, "figure_caption": 2, "table": 3}
+ROLE_ORDER = {"abstract": 0, "body": 1, "figure_caption": 2, "table_caption": 3, "table": 4}
 
 
 @dataclass(frozen=True)
@@ -105,11 +106,14 @@ class Mention:
     table_id: str = ""
     split: str = ""
     display_unit: str = ""
+    evaluation_scale: str = ""
+    configuration: str = ""
 
     def for_review(self):
         return {"role": self.role, "context": self.context, "value": self.cell,
                 "model": self.model, "dataset": self.dataset, "metric_cue": self.metric_cue,
-                "pretraining": self.pretraining}
+                "pretraining": self.pretraining, "evaluation_scale": self.evaluation_scale,
+                "configuration": self.configuration, "split": self.split}
 
     def for_check(self):
         spec = {"role": self.role, "target": self.target}
@@ -309,6 +313,12 @@ BEFORE_COUNT = re.compile(
     r"\b(?P<split>train(?:ing)?|test(?:ing)?|validation|dev)\s+(?:data(?:set)?|set|split|portion)\b"
     r"[^.;!?\d]{0,55}(?:contains?|com\s*-?\s*prises?|has|includes?|consists? of|of|:)\s*$", re.I)
 SUBSET_COUNT = re.compile(r"\b(?:subsampl\w*|randomly (?:sample|select)|filtered|held[- ]out subset)\b", re.I)
+BUILT_SPLIT = re.compile(
+    rf"^\s*(?:(?:training\s+)?{COUNT_WORD}\s+|out of\s+(?:the\s+)?[0-9,]+\s+{COUNT_WORD}[^.!?;]{{0,75}}?)?"
+    r"\s*(?:to\s+(?:construct|create|build|form|make)\s+|as\s+)(?:(?:the|our|a|new)\s+){0,3}"
+    r"(?P<split>train(?:ing)?|test(?:ing)?|validation|dev)\s+(?:dataset|data|set|split)\b", re.I)
+REASSIGNED_SPLIT = re.compile(r"\bas\s+(?:(?:the|our|a|new)\s+){0,3}"
+                              r"(?P<split>train(?:ing)?|test(?:ing)?|validation|dev)\s+(?:dataset|set|split)\s*$", re.I)
 
 
 def count_links(blocks, bands):
@@ -331,7 +341,8 @@ def count_links(blocks, bands):
         return
     label = re.compile(r"(?<![\w-])(?:" + "|".join(sorted(aliases, key=len, reverse=True))
                        + r")(?![\w-])")
-    for page, role, words in blocks:
+    captions = ((band.page, "table_caption", band.caption_words, band.number) for band in bands if band.caption_words)
+    for page, role, words, table_id in chain(((p, r, w, "") for p, r, w in blocks), captions):
         text, spans = indexed_words(words)
         mentions = list(label.finditer(text))
         if not mentions:
@@ -344,20 +355,27 @@ def count_links(blocks, bands):
             if source is None:
                 continue
             before = text[max(source.start(), a - 95):a]
-            after = text[b:b + 65]
-            split = AFTER_COUNT.match(after) or BEFORE_COUNT.search(before)
-            if not split or APPROXIMATE.search(before) or SUBSET_COUNT.search(before.rsplit(".", 1)[-1]):
+            after = text[b:b + 165]
+            derived = BUILT_SPLIT.match(after)
+            if word["text"].startswith("("):
+                derived = derived or REASSIGNED_SPLIT.search(before)
+            split = derived or AFTER_COUNT.match(after) or BEFORE_COUNT.search(before)
+            if (not split or APPROXIMATE.search(before) or
+                    (not derived and SUBSET_COUNT.search(before.rsplit(".", 1)[-1])) or
+                    re.search(r"\bout of\s+(?:the\s+)?$", before, re.I)):
                 continue
             kind = split_name(split["split"])
             dataset = data_id(source[0])
             options = rows[dataset, kind]
             if not options:
                 continue
-            supporting = text[max(source.start(), a - 105):b + 55]
+            supporting = text[max(source.start(), a - 105):b + max(55, derived.end() if derived and derived.re is BUILT_SPLIT else 0)]
             left = Mention(role, COUNT_METRIC, kind, supporting, printed, region(printed),
-                           dataset=dataset, split=kind)
+                           dataset=dataset, split=kind, table_id=table_id,
+                           scope_notes=("constructed_split",) if derived else ())
             for right in options:
-                yield left, right
+                if not table_id or (right.table_id == table_id and right.cell["page"] == page):
+                    yield left, right
 
 
 def numeric_spans(tokens):
@@ -705,7 +723,8 @@ def family(model):
 
 def compatible(left, right):
     if left.metric == COUNT_METRIC:
-        if (not left.dataset or left.dataset != right.dataset or left.table_id == right.table_id
+        if (not left.dataset or left.dataset != right.dataset
+                or (left.role == "table" and left.table_id == right.table_id)
                 or (left.split and right.split and left.split != right.split)
                 or (left.model and right.model and left.model != right.model)):
             return None
@@ -790,9 +809,24 @@ def scope_anchor(left, right, evidence):
     return None
 
 
+SCALE_IN_PROSE = re.compile(r"\b(single[- ]scale|multi[- ]scale)\s+"
+                            r"(?:mIoU|mean IoU|testing|test|evaluation|inference)\b", re.I)
+
+
+def narrow_vision_scope(options, fields):
+    compatible = [item for item in options if all(not value or not getattr(item, field)
+                                                  or getattr(item, field) == value for field, value in fields)]
+    for field, value in fields:
+        if value:
+            exact = [item for item in compatible if getattr(item, field) == value]
+            if exact:
+                compatible = exact
+    return compatible
+
+
 def scoped_vision_links(pages, blocks, bands, covered):
     cells = [item for item in vision_table_cells(bands)
-             if (item.band.page, item.band.number, item.metric) not in covered]
+             if (item.band.page, item.band.number, item.metric) not in covered or item.evaluation_scale]
     if not cells:
         return
     families = {family(item.model) for item in cells}
@@ -819,7 +853,7 @@ def scoped_vision_links(pages, blocks, bands, covered):
             amount, negative, unit = parsed
             if negative or not 0 < amount <= 100 or unit not in ("%", "") or amount < 1:
                 continue
-            if line_text(value_words).startswith("+") or not unit and amount == amount.to_integral_value():
+            if line_text(value_words).lstrip("([ ").startswith("+") or not unit and amount == amount.to_integral_value():
                 continue
             left, right = sentence_bounds(text, start, end)
             before = text[max(left, start - 115):start]
@@ -828,9 +862,10 @@ def scoped_vision_links(pages, blocks, bands, covered):
                     or REF_NUMBER.search(before) or COUNT_SUFFIX.match(after)
                     or (line_text(value_words).startswith("(") and
                         re.search(r"\b(?:prev(?:ious)? best|surpass\w*)\b", before, re.I))
-                    or re.match(r"\s+(?:higher|lower|better|worse|faster|slower)\b", after, re.I)):
+                    or (not line_text(value_words).endswith((",", ")", ";"))
+                        and re.match(r"\s+(?:higher|lower|better|worse|faster|slower)\b", after, re.I))):
                 continue
-            if (not unit and page > 1 and not re.search(
+            if (not unit and page > 1 and not (picked[0] == "mIoU" and re.match(r"\s+mIoU\b", after, re.I)) and not re.search(
                     r"\b(?:obtain\w*|achiev\w*|reach\w*|attain\w*|scor\w*|result\w*|accuracy|mIoU)\b",
                     before, re.I)):
                 continue
@@ -840,13 +875,17 @@ def scoped_vision_links(pages, blocks, bands, covered):
             if not chosen:
                 continue
             context = text[max(0, start - 180):min(len(text), end + 105)]
-            origin = max(left, start - 105)
-            local = text[origin:min(right, end + 70)]
+            origin = max(left, start - 120)
+            local = text[origin:min(right, end + 90)]
             datasets = dataset_names(local)
             metric, cue = picked
             if metric == "mIoU":
-                dataset = "ade20k" if any(d[0] == "ade20k" for d in datasets) or re.search(
-                    r"\bval(?:idation)?\s+(?:set|split)\b", local, re.I) else ""
+                evaluation = [d for d in datasets if SEGMENTATION_DATASET.fullmatch(local[d[1]:d[2]])]
+                dataset = nearest(evaluation, start - origin, end - origin, before=120)
+                if not dataset and re.search(r"\bval(?:idation)?\s+(?:set|split)\b", local, re.I):
+                    known = {item.dataset for item in cells if item.metric == metric and family(item.model) == family(chosen)}
+                    if len(known) == 1:
+                        dataset = next(iter(known))
             else:
                 evaluation = [d for d in datasets if d[0] not in {"imagenet21k", "imagenet22k"}]
                 dataset = nearest(evaluation, start - origin, end - origin, before=105)
@@ -854,18 +893,30 @@ def scoped_vision_links(pages, blocks, bands, covered):
                     if chosen in families or not re.search(r"\baccuracy of\s*$", before, re.I):
                         continue
                     metric = "top-1 accuracy"
-            if not dataset and chosen in families:
+                if not dataset:
+                    previous = {d[0] for d in dataset_names(text[max(0, start - 245):start])
+                                if d[0] not in {"imagenet21k", "imagenet22k"}}
+                    if len(previous) == 1 and next(iter(previous)).startswith("imagenet"):
+                        dataset = next(iter(previous))
+            if not dataset and chosen in families and not (candidates and metric == "mIoU"):
                 continue
             opposite = [item for item in cells if item.metric == metric and
                         (item.model == chosen or family(item.model) == chosen)
                         and (not dataset or dataset == item.dataset)]
             if not opposite:
                 continue
-            size = re.search(r"\b(?:resolution|image size|input size)(?:\s+of)?\s+([1-9][0-9]{2})\b", before, re.I)
+            size = re.search(r"\b(?:resolution|image size|input size)(?:\s+of)?\s+([1-9][0-9]{2})(?![0-9][0-9])", before, re.I)
             trained = re.search(r"\bImageNet[- ]?(1k|21k|22k)\s+pre[- ]?training\b", before, re.I)
             training = data_id("ImageNet" + trained[1]) if trained else ""
-            opposite = [item for item in opposite if (not size or not item.input_size or item.input_size == size[1])
-                        and (not training or not item.training or item.training == training)]
+            modes = [m for m in SCALE_IN_PROSE.finditer(local) if 0 <= start - origin - m.end() <= 95]
+            if not modes:
+                modes = [m for m in SCALE_IN_PROSE.finditer(local) if 0 <= m.start() - (end - origin) < 28]
+            mode = scale_name(modes[-1][1]) if modes and metric == "mIoU" else ""
+            configurations = {item.configuration for item in opposite if item.configuration and
+                              re.search(r"(?<![\w-])" + re.escape(item.configuration) + r"(?![\w-])", before, re.I)}
+            configuration = next(iter(configurations)) if len(configurations) == 1 else ""
+            opposite = narrow_vision_scope(opposite, (("evaluation_scale", mode), ("configuration", configuration),
+                                                     ("training", training), ("input_size", size[1] if size else "")))
             if not opposite:
                 continue
             value = cell_evidence(value_words, page, parsed)
@@ -873,7 +924,8 @@ def scoped_vision_links(pages, blocks, bands, covered):
             if (page == 1 and abstract_at is not None and intro_at is not None
                     and abstract_at < value["bbox"][1] < intro_at and value["bbox"][2] < pages.pdf.pages[0].width / 2):
                 source_role = "abstract"
-            lhs = Mention(source_role, metric, cue, context, value, region(value), chosen, dataset, pretraining=training)
+            lhs = Mention(source_role, metric, cue, context, value, region(value), chosen, dataset, pretraining=training,
+                          evaluation_scale=mode, configuration=configuration)
             anchors[metric, family(chosen)].append((lhs, {item.cell for item in opposite}))
             for item in opposite:
                 magnitude, _, unit = scalar(item.cell.text)
@@ -881,14 +933,18 @@ def scoped_vision_links(pages, blocks, bands, covered):
                 printed = {**asdict(item.cell), "value": str(magnitude), "unit": unit}
                 row = f"Table {item.band.number} · {item.row_label} / {item.heading} · {item.band.title[:125]}"
                 rhs = Mention("table", metric, item.heading, row, printed, region(printed), item.model, item.dataset,
-                              pretraining=item.training, table_id=item.band.number, display_unit=display_unit)
+                              pretraining=item.training, table_id=item.band.number, display_unit=display_unit,
+                              evaluation_scale=item.evaluation_scale, configuration=item.configuration)
                 reasons = ["hierarchical_header"]
+                if bool(item.evaluation_scale) != bool(mode):
+                    reasons.append("evaluation_scale_unspecified")
                 if len(opposite) > 1 or chosen != item.model or (item.training and not training):
                     reasons.append("table_scope")
                 yield 14, lhs, rhs, {
                     "metric": metric, "shared_model": chosen if chosen == item.model else "",
                     "model_family": family(item.model) if chosen != item.model else "",
                     "shared_dataset": dataset, "shared_pretraining": training if training == item.training else "",
+                    "shared_evaluation_scale": mode if mode == item.evaluation_scale else "",
                     "shared_terms": [term for term in (item.heading, item.partition, item.input_size) if term],
                     "review_reasons": reasons,
                 }

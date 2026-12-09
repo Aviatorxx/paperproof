@@ -23,7 +23,7 @@ from .stats_check import nonblank, region_cell, reject_duplicates, require_field
 from .tables import CHARACTERS, Cell, compact, is_unit, normalize_unit, read_tables, scalar
 
 
-ROLES = {"abstract": "摘要", "body": "正文", "figure_caption": "图注", "table": "表格"}
+ROLES = {"abstract": "摘要", "body": "正文", "figure_caption": "图注", "table_caption": "表注", "table": "表格"}
 DIMENSIONS = {"value": "数值", "unit": "单位", "denominator": "分母", "basis": "提升口径"}
 BASIS = {
     "percentage_points": re.compile(r"(?<!\w)(?:percentage[ -]points?|p\.p\.?|pp)(?!\w)|百分点", re.I),
@@ -78,7 +78,7 @@ def validate_pair(pair):
         mention = pair[side]
         require_fields(mention, ("role", "target"), ("display_unit", "denominator", "basis"))
         if not isinstance(mention["role"], str) or mention["role"] not in ROLES:
-            raise ValueError("Use the role abstract, body, figure_caption, or table.")
+            raise ValueError("Use the role abstract, body, figure_caption, table_caption, or table.")
         check_locator(mention["target"])
         if "display_unit" in mention:
             unit = mention["display_unit"]

@@ -1,5 +1,6 @@
 """Geometry for discovery in captioned tables with inline section headings."""
 
+from collections import defaultdict
 from dataclasses import dataclass
 import re
 
@@ -7,7 +8,7 @@ from .alignment import cell_from, word_center
 from .consistency import normalize
 from .grouped import rules_for
 from .relative_links import indexed_words, words_at
-from .tables import Cell, page_captions, scalar
+from .tables import Cell, key, page_captions, scalar
 
 
 @dataclass
@@ -17,6 +18,7 @@ class TableBand:
     title: str
     bbox: tuple
     lines: list
+    caption_words: tuple = ()
 
 
 def line_text(words):
@@ -26,6 +28,26 @@ def line_text(words):
 def caption_aligned(x, rule):
     left, right, _ = rule
     return left - (right - left) * .24 <= x < right - 36
+
+
+def caption_block(lines, caption, left, right, stop):
+    """Follow wrapped lines in the caption's column without consuming a new block."""
+    y = caption["top"]
+    result = []
+    previous = None
+    for top, line in lines:
+        if not y - 4 <= top < min(stop, y + 76):
+            continue
+        words = [w for w in line if min(left - 2, caption["x0"] - 1) <= w["x0"] <= right + 6]
+        if not words:
+            continue
+        row = line_text(words)
+        if previous is not None and (top - previous > 17 or
+                                     re.match(r"^(?:Fig(?:ure)?\.?\s+\d|Table\s+[A-Z]?\d|\d+\.\d+\.?\s+[A-Z])", row)):
+            break
+        result.extend(words)
+        previous = top
+    return tuple(result)
 
 
 def numeric_tail(lines, rules, top):
@@ -88,7 +110,8 @@ def table_bands(pages):
                 title = re.sub(r"(?<=\w)-\s+(?=[a-z])", "", line_text(caption_words))
                 occupied.append((left, start, right, end))
                 yield TableBand(n, match[1].upper(), title or (match[2] or match[3]),
-                                (left - 2, body_start, right + 2, end), body)
+                                (left - 2, body_start, right + 2, end), body,
+                                caption_block(lines, cap, left, right, page.bbox[3] if above else start))
                 break
 
 
@@ -107,6 +130,7 @@ DATA_LABEL = re.compile(r"[A-Za-z][A-Za-z0-9]*(?:[-_][A-Za-z0-9]+)*")
 SPLIT_ROW_LABEL = re.compile(r"(?<![\w-])(" + DATA_LABEL.pattern + r")\s+"
                              r"(train(?:ing)?|test(?:ing)?|validation|dev)\b", re.I)
 PAREN_COUNT = re.compile(r"\(\s*([0-9]+(?:,[0-9]{3})*)\s+(?:samples?|examples?|instances?)\s*\)", re.I)
+ROW_COUNT_HEADER = re.compile(r"^#?(?:data|count|size|samples?|examples?|instances?)$", re.I)
 
 
 def split_name(text):
@@ -128,7 +152,7 @@ def split_table_counts(bands):
                       if j > 0 and words[j - 1]["text"] == "#" and SPLIT_HEADER.fullmatch(w["text"])]
             markers = tagged or markers
             if len(markers) < 2 or len({m[0] for m in markers}) != len(markers):
-                matches = nested_split_counts(band, i)
+                matches = row_split_counts(band, i) or nested_split_counts(band, i)
                 if len({name for name, _, _ in matches}) >= 2:
                     yield band, matches
                     break
@@ -144,6 +168,31 @@ def split_table_counts(bands):
             if len({name for name, _, _ in matches}) >= 2:
                 yield band, matches
                 break
+
+
+def row_split_counts(band, header_index):
+    """Resolve a vertical split column under a merged dataset label."""
+    _, header = band.lines[header_index]
+    split = next((word for word in header if key(word["text"]) == "split"), None)
+    count = next((word for word in reversed(header) if ROW_COUNT_HEADER.fullmatch(word["text"])), None)
+    if not split or not count or count["x0"] - split["x1"] < 8:
+        return []
+    label = ""
+    matches = []
+    previous = band.lines[header_index][0]
+    for top, words in band.lines[header_index + 1:]:
+        if top - previous > 25:
+            break
+        source = [w for w in words if w["x1"] < split["x0"] - 7]
+        if source:
+            label = source[0]["text"] if DATA_LABEL.fullmatch(source[0]["text"]) else ""
+        mode = next((w["text"] for w in words if abs(w["x0"] - split["x0"]) <= 12
+                     and SPLIT_HEADER.fullmatch(w["text"])), None)
+        value = [w for w in words if abs(word_center(w) - word_center(count)) <= 15 and scalar(w["text"])]
+        if label and mode and len(value) == 1:
+            matches.append((label, split_name(mode), cell_from(value, Cell, band.page)))
+        previous = top
+    return matches
 
 
 def nested_split_counts(band, header_index):
@@ -191,6 +240,8 @@ VISION_METRICS = {
 MODEL_HEADING = re.compile(r"\b(?:model|method|network|backbone)\b", re.I)
 MODEL_ID = re.compile(r"[A-Za-z][A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)+(?:[./][A-Za-z0-9]+)*")
 TRAIN_BLOCK = re.compile(r"\bImageNet[- ]?(1k|21k|22k)\s+(?:pre[- ]?)?trained\b", re.I)
+SEGMENTATION_DATASET = re.compile(r"\b(?:ADE20K|Cityscapes|PASCAL[- ]Context|COCO[- ]Stuff(?:[- ]10K)?)\b", re.I)
+SCALE_HEADER = re.compile(r"(?<![\w-])\(?(s\.?s\.?|m\.?s\.?|single[- ]scale|multi[- ]scale)\)?(?![\w-])", re.I)
 BENCHMARK_HEADER = re.compile(
     r"(?:ImageNet(?:[- ]?(?:1K|[ACR]|V2|Sketch))?|IN-(?:1K|[ACR]|V2)|ImNet|Sketch|Real|V2|val|validation|test)"
     r"(?:[↑↓])?", re.I)
@@ -216,6 +267,13 @@ class MetricCell:
     heading: str
     cell: Cell
     input_size: str
+    evaluation_scale: str = ""
+    configuration: str = ""
+
+
+def scale_name(label):
+    label = re.sub(r"[^a-z]", "", label.casefold())
+    return "single-scale" if label in {"ss", "singlescale"} else "multi-scale"
 
 
 def metric_header(rows, index, run):
@@ -230,16 +288,70 @@ def metric_header(rows, index, run):
             x = (core[0]["x0"] + core[-1]["x1"]) / 2
             above = [w for _, row in header for w in row if abs(word_center(w) - x) <= 14]
             group = [w for w in above if w not in core and BENCHMARK_HEADER.fullmatch(w["text"])]
-            result.append((metric, x, line_text(group + core)))
+            scale = ""
+            if metric == "mIoU":
+                nearby = [w for top, row in rows[index + 1:index + 4] for w in row
+                          if top - rows[index][0] <= 15 and abs(word_center(w) - x) <= 10
+                          and SCALE_HEADER.fullmatch(w["text"])]
+                modes = {scale_name(m[1]) for m in SCALE_HEADER.finditer(line_text(core + nearby))}
+                suffix = re.match(r"\s*[-–]?\s*" + SCALE_HEADER.pattern, text[match.end():], re.I)
+                if suffix:
+                    modes.add(scale_name(suffix[1]))
+                    group.extend(w for w in words_at(spans, match.end(), match.end() + suffix.end()) if w not in core)
+                if len(modes) == 1:
+                    scale = modes.pop()
+                    group.extend(nearby)
+            result.append((metric, x, line_text(group + core), scale))
     return result
+
+
+def segmentation_axis(rows, start, end, x, title):
+    """Resolve a column's parent dataset using its printed center."""
+    for _, words in reversed(rows[start:end + 1]):
+        text, spans = indexed_words(words)
+        axes = []
+        for match in SEGMENTATION_DATASET.finditer(text):
+            tokens = words_at(spans, *match.span())
+            axes.append(((tokens[0]["x0"] + tokens[-1]["x1"]) / 2, match[0]))
+        if len(axes) > 1:
+            return key(min(axes, key=lambda item: abs(item[0] - x))[1]).replace("-", "").replace(" ", "")
+    datasets = {key(m[0]).replace("-", "").replace(" ", "") for m in SEGMENTATION_DATASET.finditer(title)}
+    return next(iter(datasets)) if len(datasets) == 1 else ""
+
+
+def model_row(rows, index, first_metric, backbone_x, segmentation):
+    top, words = rows[index]
+    prefix = [w for w in words if word_center(w) < first_metric - 37]
+    models = [w for w in prefix if MODEL_ID.match(w["text"])]
+    configuration = ""
+    if segmentation:
+        # The model name can span a row with the right-aligned value columns.
+        if index > 0 and index + 1 < len(rows):
+            earlier, above = rows[index - 1]
+            later, below = rows[index + 1]
+            if top - earlier <= 13 and later - top <= 13 and line_text(above).endswith("+"):
+                lead = MODEL_ID.match(above[0]["text"]) if above else None
+                tail = below[0]["text"] if below and below[0]["x0"] < first_metric - 37 else ""
+                if lead and DATA_LABEL.fullmatch(tail):
+                    return lead[0], key(tail), line_text(above + prefix + below)
+        label = line_text(prefix)
+        owned = re.match(r"^([A-Za-z][\w /.-]{0,55}?)\s*[#†‡]*\s*\(\s*(?:([^,)]{1,24}),\s*)?ours\s*\)",
+                         label, re.I)
+        if owned:
+            return owned[1], key(owned[2] or ""), label
+    if models:
+        chosen = min(models, key=lambda w: abs(word_center(w) - backbone_x)) if backbone_x else models[0]
+        return MODEL_ID.match(chosen["text"])[0], configuration, line_text(prefix)
+    return "", "", ""
 
 
 def vision_table_cells(bands):
     for band in bands:
-        if not re.search(r"\b(?:ImageNet|ADE20K)\b", band.title, re.I):
+        if not re.search(r"\bImageNet\b", band.title, re.I) and not SEGMENTATION_DATASET.search(band.title):
             continue
         heading, training, input_pos = [], "", None
         start = 0
+        end = 0
         backbone_x = None
         for index, (_, row) in enumerate(band.lines):
             text = line_text(row)
@@ -254,36 +366,49 @@ def vision_table_cells(bands):
                 backbone_x = next((word_center(w) for w in markers if w["text"].casefold() == "backbone"), None)
             if index - start <= 6 or markers:
                 staged = metric_header(band.lines, index, start)
+                if markers and not staged:
+                    staged = next((h for j in range(index - 1, start - 1, -1)
+                                   if (h := metric_header(band.lines, j, start))
+                                   and all(item[0] == "mIoU" for item in h)), ())
                 if staged:
                     labels = [line_text(ws) for _, ws in band.lines[start:index + 1]]
                     if any(MODEL_HEADING.search(label) for label in labels):
                         heading = staged
+                        end = index
                         input_pos = next((word_center(w) for _, row in band.lines[start:index + 1] for w in row
                                           if w["text"].casefold() == "size"), None)
             if not heading or len(row) < 4:
                 continue
-            model_words = [w for w in row if word_center(w) < min(h[1] for h in heading) - 37 and MODEL_ID.match(w["text"])]
-            if not model_words:
+            segmentation = any(h[0] == "mIoU" for h in heading)
+            model, configuration, prefix = model_row(band.lines, index, min(h[1] for h in heading), backbone_x, segmentation)
+            if not model:
                 continue
-            model_word = min(model_words, key=lambda w: abs(word_center(w) - backbone_x)) if backbone_x else model_words[0]
-            model = MODEL_ID.match(model_word["text"])[0]
             numeric = [w for w in row if (v := scalar(w["text"])) and v[2] in ("", "%") and 0 <= v[0] <= 100]
             if not numeric:
                 continue
             input_size = next((w["text"][:3] for w in row if input_pos is not None
                                and abs(word_center(w) - input_pos) <= 8
                                and re.fullmatch(r"[1-9][0-9]{2}(?:[²2])?", w["text"])), "")
-            for metric, center, cue in heading:
+            row_results = defaultdict(list)
+            for metric, center, cue, scale in heading:
                 result = [w for w in numeric if abs(word_center(w) - center) <= 12
                           and min(heading, key=lambda h: abs(h[1] - word_center(w)))[1] == center]
                 if len(result) != 1:
                     continue
-                dataset = "ade20k" if metric == "mIoU" else vision_dataset(cue)
+                dataset = segmentation_axis(band.lines, start, end, center, band.title) if metric == "mIoU" else vision_dataset(cue)
+                if not dataset:
+                    continue
                 partition = "validation" if re.search(r"\bval\b", cue, re.I) else ""
                 # Explicit legend markers are part of the printed scope.
-                label = line_text(row[:row.index(result[0])])
-                yield MetricCell(band, metric, model.casefold(), dataset, partition, training, label, cue,
-                                 cell_from(result, Cell, band.page), input_size)
+                label = prefix if configuration else line_text(row[:row.index(result[0])])
+                row_results[metric, dataset, partition, scale, cue].append(
+                    MetricCell(band, metric, model.casefold(), dataset, partition, training, label, cue,
+                               cell_from(result, Cell, band.page), input_size, scale, configuration)
+                )
+            # Repeated headers without a resolved scope cannot identify a cell.
+            for indistinguishable in row_results.values():
+                if len(indistinguishable) == 1:
+                    yield indistinguishable[0]
 
 
 AVERAGE_GAIN = re.compile(r"\b(?:avg\.?|average|mean)\s+rel(?:\.|ative)?\s+(?:gain|improv(?:ement)?\.?)\b", re.I)

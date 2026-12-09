@@ -58,7 +58,7 @@
     "mention": {
       "type": "object", "required": ["role", "target"], "additionalProperties": false,
       "properties": {
-        "role": {"enum": ["abstract", "body", "figure_caption", "table"]},
+        "role": {"enum": ["abstract", "body", "figure_caption", "table_caption", "table"]},
         "target": {"$ref": "#/$defs/locator"},
         "display_unit": {"$ref": "#/$defs/text"},
         "denominator": {"$ref": "#/$defs/locator"},

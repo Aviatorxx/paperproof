@@ -167,9 +167,11 @@ REVIEW_LABELS = {
     "pretraining_unspecified": "一处的预训练设置未明确",
     "count_scope": "样本范围需确认",
     "count_model_scope": "一处按模型列出，确认使用的是同一批样本",
+    "constructed_split": "表述的是重划后的目标切分",
     "hierarchical_header": "按多层表头与分组定位",
     "table_scope": "模型、数据集、输入尺寸或训练设置待确认",
     "average_scope": "确认平均范围、聚合方式和比较基线",
+    "evaluation_scale_unspecified": "一处未注明单尺度或多尺度评估",
 }
 
 
@@ -185,7 +187,8 @@ def write_candidates(pdf, source, output, stage, result):
             value = mention["value"]
             role = ROLES[mention["role"]]
             cell = Cell(value["text"], value["page"], value["bbox"])
-            scope = " · ".join(escape(mention[f]) for f in ("model", "dataset", "pretraining") if mention.get(f))
+            scope = " · ".join(escape(mention[f]) for f in ("model", "dataset", "pretraining", "evaluation_scale",
+                                                            "configuration", "split") if mention.get(f))
             view.append(f'<div><p>{scope}</p><p>{escape(mention["context"])}</p>'
                         f'{figure(cell, pdf, source, color, output, stage, rendered, label=role)}</div>')
         why = [f'指标 {evidence["metric"]}']

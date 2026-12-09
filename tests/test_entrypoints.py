@@ -68,8 +68,19 @@ def discovery_fixture(path):
     ))
 
 
+def positioned_fixture(path, stream):
+    stream = stream.encode()
+    write_pdf(path, (
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [4 0 R] /Count 1 >>",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 500] /Contents 5 0 R /Resources << /Font << /F1 3 0 R >> >> >>",
+        f"<< /Length {len(stream)} >>\nstream\n".encode() + stream + b"endstream",
+    ))
+
+
 def count_discovery_fixture(path):
-    stream = """0.8 w
+    positioned_fixture(path, """0.8 w
 42 287 m 352 287 l S
 42 261 m 352 261 l S
 42 221 m 352 221 l S
@@ -89,15 +100,7 @@ BT /F1 10 Tf
 1 0 0 1 203 230 Tm (1000) Tj
 1 0 0 1 294 230 Tm (200) Tj
 ET
-""".encode()
-    objects = (
-        b"<< /Type /Catalog /Pages 2 0 R >>",
-        b"<< /Type /Pages /Kids [4 0 R] /Count 1 >>",
-        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 500] /Contents 5 0 R /Resources << /Font << /F1 3 0 R >> >> >>",
-        f"<< /Length {len(stream)} >>\nstream\n".encode() + stream + b"endstream",
-    )
-    write_pdf(path, objects)
+""")
 
 
 def claim_pairs():
@@ -431,6 +434,72 @@ class InstalledCLI(unittest.TestCase):
         check = json.loads(result.stdout)["checks"][0]
         self.assertEqual(check["comparisons"][0]["status"], "mismatch")
         self.assertNotEqual(check["left"]["denominator"]["bbox"], check["right"]["denominator"]["bbox"])
+
+    def test_caption_count_selects_constructed_split_even_when_test_value_matches(self):
+        source = self.root / "caption-split.pdf"
+        positioned_fixture(source, """0.8 w
+42 317 m 352 317 l S
+42 291 m 352 291 l S
+42 215 m 352 215 l S
+BT /F1 9 Tf
+1 0 0 1 46 305 Tm (Dataset) Tj
+1 0 0 1 202 305 Tm (Split) Tj
+1 0 0 1 291 305 Tm (# Data) Tj
+1 0 0 1 46 280 Tm (DemoQA) Tj
+1 0 0 1 202 280 Tm (Train) Tj
+1 0 0 1 301 280 Tm (1000) Tj
+1 0 0 1 202 264 Tm (Validation) Tj
+1 0 0 1 301 264 Tm (399) Tj
+1 0 0 1 202 248 Tm (Test) Tj
+1 0 0 1 301 248 Tm (400) Tj
+1 0 0 1 46 231 Tm (OtherQA) Tj
+1 0 0 1 202 231 Tm (Validation) Tj
+1 0 0 1 301 231 Tm (400) Tj
+1 0 0 1 45 203 Tm (Table 1. Statistics for the datasets.) Tj
+1 0 0 1 45 191 Tm (In DemoQA we randomly select 400 training examples) Tj
+1 0 0 1 45 179 Tm (to construct the validation set.) Tj
+ET
+""")
+        result = self.cli("discover-links", source, "--json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        hit, = json.loads(result.stdout)["candidates"]
+        self.assertEqual(hit["left"]["role"], "table_caption")
+        self.assertEqual(hit["right"]["split"], "validation")
+        self.assertEqual(hit["right"]["value"]["value"], "399")
+        checked = self.cli("check-candidates", source, "--id", hit["id"], "--json")
+        self.assertEqual(json.loads(checked.stdout)["checks"][0]["comparisons"][0]["status"], "mismatch")
+
+    def test_discovery_does_not_pair_multiscale_claim_with_same_single_scale_number(self):
+        source = self.root / "scales.pdf"
+        positioned_fixture(source, """0.8 w
+42 323 m 352 323 l S
+42 288 m 352 288 l S
+42 244 m 352 244 l S
+BT /F1 9 Tf
+1 0 0 1 46 430 Tm (1. Introduction) Tj
+1 0 0 1 46 407 Tm (Model-X7 achieves a multi-scale mIoU of 62.5 on ADE20K.) Tj
+1 0 0 1 46 344 Tm (Table 1. Semantic segmentation on ADE20K.) Tj
+1 0 0 1 49 306 Tm (Model) Tj
+1 0 0 1 145 306 Tm (Params) Tj
+1 0 0 1 211 310 Tm (mIoU) Tj
+1 0 0 1 294 310 Tm (mIoU) Tj
+1 0 0 1 214 299 Tm (SS) Tj
+1 0 0 1 297 299 Tm (MS) Tj
+1 0 0 1 49 269 Tm (Model-X7) Tj
+1 0 0 1 145 269 Tm (29M) Tj
+1 0 0 1 213 269 Tm (62.5) Tj
+1 0 0 1 296 269 Tm (62.9) Tj
+ET
+""")
+        discovered = self.cli("discover-links", source, "--json")
+        self.assertEqual(discovered.returncode, 0, discovered.stderr)
+        result = json.loads(discovered.stdout)
+        hit, = result["candidates"]
+        self.assertEqual(result["scope_groups"], [])
+        self.assertEqual(hit["evidence"]["shared_evaluation_scale"], "multi-scale")
+        self.assertEqual(hit["right"]["value"]["value"], "62.9")
+        checked = self.cli("check-candidates", source, "--id", hit["id"], "--json")
+        self.assertEqual(json.loads(checked.stdout)["metrics"]["mismatched"], 1)
 
     @unittest.skipUnless(importlib.util.find_spec("mcp"), "install the MCP extra")
     def test_mcp_stdio_compare_and_root(self):

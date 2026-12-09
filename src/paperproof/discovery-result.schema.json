@@ -15,6 +15,7 @@
     "mentions_by_role": {
       "type": "object",
       "required": ["abstract", "body", "figure_caption", "table"],
+      "properties": {"table_caption": {"$ref": "#/$defs/count"}},
       "additionalProperties": {"$ref": "#/$defs/count"}
     },
     "warnings": {"type": "array", "items": {"type": "string"}},
@@ -62,6 +63,7 @@
           "properties": {
             "metric": {"type": "string"}, "shared_model": {"type": "string"}, "model_family": {"type": "string"},
             "shared_dataset": {"type": "string"}, "shared_pretraining": {"type": "string"},
+            "shared_evaluation_scale": {"enum": ["", "single-scale", "multi-scale"]},
             "ordered_metrics": {"type": "array", "items": {"type": "string"}},
             "comparison_scope": {"type": "string"},
             "shared_terms": {"type": "array", "items": {"type": "string"}},
@@ -73,9 +75,11 @@
     "mention": {
       "type": "object", "required": ["role", "context", "value", "model", "dataset", "metric_cue", "pretraining"],
       "properties": {
-        "role": {"enum": ["abstract", "body", "figure_caption", "table"]},
+        "role": {"enum": ["abstract", "body", "figure_caption", "table_caption", "table"]},
         "context": {"type": "string"}, "model": {"type": "string"}, "dataset": {"type": "string"},
         "metric_cue": {"type": "string"}, "pretraining": {"type": "string"},
+        "evaluation_scale": {"enum": ["", "single-scale", "multi-scale"]},
+        "configuration": {"type": "string"}, "split": {"type": "string"},
         "value": {
           "type": "object", "required": ["text", "page", "bbox", "value", "unit"],
           "properties": {
