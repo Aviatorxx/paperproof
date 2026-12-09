@@ -28,11 +28,14 @@ The confirmation report uses the original consistency checker. It checks values 
 
 - **Matching evidence.** Candidates rely on the metric label, model or dataset identifiers, and shared context. Numeric equality is excluded from ranking, so a changed value can still be proposed.
 - **Ambiguity.** A shared model family, competing rows, a missing scope label, or a qualified number such as “below 65%” is flagged for review. A bound can still be found in both places while its point-value check stays unresolved.
-- **Sample counts.** Cross-table candidates use dataset labels and recognized count headings. Verify the splits, subsampling and any model-specific filters before confirming.
-- **Relative gains.** A prose list can link to a table's relative-gain row when the prose names the metric order and the comparison baseline matches. Check both pieces of evidence in the report.
+- **Grouped headings.** On supported layouts, the report gives the parent dataset heading and the leaf metric. Check the model, dataset, pretraining and input size before selecting an option.
+- **Sample counts.** Prose and table candidates use the printed dataset label and split, including some headings that put the split above a parenthesized count. Verify sampling, filtering and model-specific scope before confirming.
+- **Relative gains.** Ordered lists use the named metric order and baseline. A single average can link through an explicit average-gain heading or a symbol that the paper defines as average relative gain. Confirm the baseline and averaging scope.
 - **Coverage.** This version recognizes common research metrics in readable text and recognizable tables. Complex comparative prose, unlabelled values, OCR-only pages, and some multi-level tables may be missed. The report gives the candidate count and any display limit. Use [manual linking](consistency.md) for known relationships the scanner misses.
 
 候选依据是指标名、模型或数据集标识及共享上下文。数值相等不参与匹配排序，数值改动仍可被发现。只对上模型系列、存在多条竞争候选、缺少范围信息或原文为约数与上限时，会标为待核对。复杂比较句、无标签数字、扫描页及部分多层表头可能漏报，已知的遗漏可通过[手动关联](consistency.md)补充。
+
+多层表头报告会显示父级数据集和指标。样本数按数据集及训练、验证、测试切分关联，确认前应核对抽样与筛选范围。单项平均相对提升可通过表头或论文定义的符号关联，需人工确认比较基线与平均口径。
 
 ## Agent and automation · Agent 接入
 

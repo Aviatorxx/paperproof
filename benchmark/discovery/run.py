@@ -95,34 +95,57 @@ def near(candidate, point, value):
             and Decimal(candidate["value"]) == Decimal(value))
 
 
-def holdout(root, work, baseline):
+def audit_candidates(name, result, labels):
+    flat = {c["id"]: c for c in result["candidates"]}
+    assert set(flat) == set(labels["same_claim"] + labels["wrong_scope"] + labels["unresolved"]), name
+    assert {i for i, c in flat.items() if c["status"] == "needs_review"} == set(labels["flagged"]), name
+    scopes = {g["id"]: g["options"] for g in result["scope_groups"]}
+    assert set(scopes) == set(labels["scope_groups"]), name
+    selected_options = []
+    for identifier, options in scopes.items():
+        by_id = {c["id"]: c for c in options}
+        review = labels["scope_groups"][identifier]
+        assert set(by_id) == set(review["same_claim"] + review["other_scope"] + review.get("unresolved", [])), (name, identifier)
+        selected_options.extend(by_id[i] for i in review["same_claim"])
+    return [flat[i] for i in labels["same_claim"]], selected_options
+
+
+def locate_reference(pair, matches):
+    return any(near(c[a]["value"], pair["left"], pair["value"]) and near(c[b]["value"], pair["right"], pair["value"])
+               for c in matches for a, b in (("left", "right"), ("right", "left")))
+
+
+def audit_suite(root, work, gold_file, audits, baseline):
     work.mkdir(parents=True, exist_ok=True)
-    gold = json.loads((root / "holdout-gold.json").read_text(encoding="utf-8"))["papers"]
+    gold = json.loads((root / gold_file).read_text(encoding="utf-8"))["papers"]
     for name, paper in gold.items():
         source = work / f"{name}.pdf"
         fetch(paper["url"], paper["sha256"], source)
         for command in filter(None, ("paperproof", baseline)):
             result = discover(command, source)
+            version = result["tool_version"]
+            labels = audits[version][name]
+            direct, selected_options = audit_candidates(name, result, labels)
             options = [option for group in result.get("scope_groups", []) for option in group["options"]]
-            candidates = result["candidates"] + options
-            # The recorded manual false-alarm audit was empty in both releases.
-            assert not candidates, (name, result["tool_version"], candidates)
-            for pair in paper["pairs"]:
-                found = any(
-                    near(c[a]["value"], pair["left"], pair["value"])
-                    and near(c[b]["value"], pair["right"], pair["value"])
-                    for c in candidates for a, b in (("left", "right"), ("right", "left"))
-                )
-                if not found:
-                    print(f"  missed: {pair['claim']}")
-            print(f"{name} {result['tool_version']}: 0/{len(paper['pairs'])} references, "
-                  "0 candidates, 0 false alarms, 0 pending review")
+            missed = [index for index, pair in enumerate(paper["pairs"], 1)
+                      if not locate_reference(pair, direct + selected_options)]
+            assert missed == labels["missed"], (name, version, missed)
+            for index in missed:
+                print(f"  missed: {paper['pairs'][index - 1]['claim']}")
+            for pair in paper.get("different_scope", ()):
+                assert not locate_reference(pair, result["candidates"] + options), (name, version, pair)
+            found = len(paper["pairs"]) - len(missed)
+            other = sum(len(group["other_scope"]) for group in labels["scope_groups"].values())
+            print(f"{name} {version}: {found}/{len(paper['pairs'])} references; "
+                  f"{len(labels['wrong_scope'])} flat false alarms; "
+                  f"{len(labels['flagged'])} flagged flat pairs; {len(labels['scope_groups'])} groups, "
+                  f"{len(options)} options ({other} wrong scope)")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("workdir", type=Path)
-    parser.add_argument("--baseline", help="optional path to the separately installed v0.6.0 executable")
+    parser.add_argument("--baseline", help="optional path to the separately installed v0.7.0 executable")
     args = parser.parse_args()
     work = args.workdir.resolve()
     root = Path(__file__).resolve().parent
@@ -133,7 +156,11 @@ def main():
     audit = json.loads((root / "audit-v0.7.0.json").read_text(encoding="utf-8"))
     totals = [lookup(work, name, classification) for name, classification in audit.items()]
     print(f"Recovered {sum(matches for matches, _ in totals)}/{sum(total for _, total in totals)} manually linked pairs.")
-    holdout(root, work / "holdout", args.baseline)
+    audits = json.loads((root / "audit-v0.8.0.json").read_text(encoding="utf-8"))
+    for folder, gold in (("prior-blind", "holdout-gold.json"), ("round-1", "blind-v0.8.0-gold.json"),
+                         ("round-2", "confirmation-v0.8.0-gold.json"),
+                         ("final-blind", "transfer-v0.8.0-gold.json")):
+        audit_suite(root, work / folder, gold, audits, args.baseline)
 
 
 if __name__ == "__main__":
