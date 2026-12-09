@@ -36,13 +36,13 @@ def write_pdf(path, objects):
     path.write_bytes(document)
 
 
-def claims_fixture(path):
+def claims_fixture(path, pages=None):
     objects = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
         b"<< /Type /Pages /Kids [4 0 R 6 0 R] /Count 2 >>",
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
     ]
-    for page in (
+    standard = (
         ["Abstract", "Accuracy was 66% on the test set.", "Power was 18 mW at steady state.",
          "Sample included 100 cases before exclusion.", "Absolute improvement was 6% over baseline.",
          "Ambiguous score was 66% on the test."],
@@ -50,13 +50,22 @@ def claims_fixture(path):
          "Sample included 90 cases before exclusion.", "Relative improvement was 6% over baseline.",
          "Ambiguous score was 65% on the test.", "Ambiguous score was 66% on the test.",
          "Accuracy was about 65% on a second set."],
-    ):
+    )
+    for page in pages or standard:
         content_number = len(objects) + 2
         objects.append(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 500] /Contents {content_number} 0 R "
                        "/Resources << /Font << /F1 3 0 R >> >> >>".encode())
         stream = "\n".join(["BT /F1 12 Tf 16 TL 36 460 Td", *[f"({line}) Tj T*" for line in page], "ET"]).encode()
         objects.append(f"<< /Length {len(stream)} >>\nstream\n".encode() + stream + b"\nendstream")
     write_pdf(path, objects)
+
+
+def discovery_fixture(path):
+    claims_fixture(path, (
+        ["Abstract", "Model-X7 top-1 accuracy was 66.1% on ImageNet.", "Model-X8 top-1 accuracy was 65.1% on ImageNet."],
+        ["1. Introduction", "Model-X7 top-1 accuracy was 65.1% on ImageNet.",
+         "Figure 1. Model-X7 top-1 accuracy was 66.1% on ImageNet."],
+    ))
 
 
 def claim_pairs():
@@ -318,6 +327,39 @@ class InstalledCLI(unittest.TestCase):
         found = json.loads(self.cli("find-mentions", pdf, "Ambiguous score", "--page", "2", "--limit", "1", "--json").stdout)
         self.assertEqual((found["matches_total"], found["matches_omitted"]), (2, 1))
 
+    def test_discovery_links_different_values_and_checks_only_selected_ids(self):
+        source = self.root / "discovery #.pdf"
+        discovery_fixture(source)
+        report = self.root / "candidates"
+        done = self.cli("discover-links", source, "--json", "-o", report)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        result = json.loads(done.stdout)
+        self.assertTrue(result["review_required"])
+        self.assertEqual(result["candidates_total"], 3)
+        self.assertTrue(all(item["evidence"]["shared_model"] == "model-x7" for item in result["candidates"]))
+        hit = next(item for item in result["candidates"] if (item["left"]["role"], item["right"]["role"]) ==
+                   ("abstract", "body"))
+        self.assertEqual([hit[s]["value"]["value"] for s in ("left", "right")], ["66.1", "65.1"])
+        self.assertEqual([hit[s]["value"]["page"] for s in ("left", "right")], [1, 2])
+        html = (report / "index.html").read_text(encoding="utf-8")
+        self.assertIn("discovery%20%23.pdf#page=1", html)
+        self.assertIn("discovery%20%23.pdf#page=2", html)
+        selected = self.root / "paperproof-selection.json"
+        review = {"mode": "paperproof_candidate_review", "schema_version": 1, "pdf_sha256": result["pdf_sha256"],
+                  "candidate_ids": [hit["id"]]}
+        selected.write_text(json.dumps(review), encoding="utf-8")
+        checked = self.cli("check-candidates", source, selected, "--json")
+        self.assertEqual(checked.returncode, 0, checked.stderr)
+        evidence = json.loads(checked.stdout)
+        self.assertEqual(evidence["candidate_ids"], [hit["id"]])
+        self.assertEqual(evidence["metrics"], {"requested": 1, "matched": 0, "mismatched": 1, "unchecked": 0})
+        unknown = self.cli("check-candidates", source, "--id", "0" * 20, "--json")
+        self.assertEqual(json.loads(unknown.stdout)["error"]["code"], "unknown_candidate")
+        with source.open("ab") as stream:
+            stream.write(b"\n")
+        changed = self.cli("check-candidates", source, selected, "--json")
+        self.assertEqual(json.loads(changed.stdout)["error"]["code"], "pdf_changed")
+
     @unittest.skipUnless(importlib.util.find_spec("mcp"), "install the MCP extra")
     def test_mcp_stdio_compare_and_root(self):
         from jsonschema import Draft202012Validator
@@ -336,7 +378,8 @@ class InstalledCLI(unittest.TestCase):
                 await session.initialize()
                 tools = (await session.list_tools()).tools
                 self.assertEqual({tool.name for tool in tools}, {"compare_pdfs", "check_pdf_data", "compare_csv", "check_stats",
-                                                                "find_mentions", "check_consistency"})
+                                                                "find_mentions", "check_consistency",
+                                                                "discover_links", "check_candidates"})
                 self.assertTrue(all(tool.annotations.readOnlyHint for tool in tools))
                 actual = await session.call_tool("compare_pdfs", {"author_pdf": "author.pdf", "proof_pdf": "proof.pdf"})
                 uncovered = await session.call_tool("compare_pdfs", {"author_pdf": "blank.pdf", "proof_pdf": "blank.pdf"})
@@ -366,6 +409,12 @@ class InstalledCLI(unittest.TestCase):
                 links_outside = await session.call_tool("check_consistency", {**linked_args, "links_json": "../links.json"})
                 found = await session.call_tool("find_mentions", {"paper_pdf": "claims.pdf", "phrase": "Ambiguous score",
                                                                   "page": 2, "limit": 1})
+                discovery_fixture(self.root / "discovery.pdf")
+                discovered = await session.call_tool("discover_links", {"paper_pdf": "discovery.pdf"})
+                self.assertFalse(discovered.isError, discovered.content)
+                selected_id = discovered.structuredContent["candidates"][0]["id"]
+                approved = await session.call_tool("check_candidates", {"paper_pdf": "discovery.pdf",
+                                                                        "confirmed_ids": [selected_id]})
             self.assertFalse(actual.isError, actual.content)
             self.assertFalse(uncovered.isError, uncovered.content)
             self.assertTrue(outside.isError)
@@ -415,8 +464,14 @@ class InstalledCLI(unittest.TestCase):
             self.assertEqual(linked.structuredContent, json.loads(linked_cli.stdout))
             found_cli = self.cli("find-mentions", "claims.pdf", "Ambiguous score", "--page", "2", "--limit", "1", "--json")
             self.assertEqual(found.structuredContent, json.loads(found_cli.stdout))
+            discover_schema = json.loads(self.cli("discover-links", "--schema").stdout)
+            Draft202012Validator(discover_schema).validate(discovered.structuredContent)
+            self.assertEqual(discovered.structuredContent, json.loads(self.cli("discover-links", "discovery.pdf", "--json").stdout))
+            self.assertFalse(approved.isError, approved.content)
+            self.assertEqual(approved.structuredContent, json.loads(
+                self.cli("check-candidates", "discovery.pdf", "--id", selected_id, "--json").stdout))
             self.assertEqual({file.name for file in self.root.iterdir()},
                              {"author.pdf", "proof.pdf", "blank.pdf", "results.csv", "revised.csv",
-                              "stats-data.csv", "stats-rules.json", "claims.pdf", "links.json"})
+                              "stats-data.csv", "stats-rules.json", "claims.pdf", "links.json", "discovery.pdf"})
 
         asyncio.run(asyncio.wait_for(exchange(), timeout=30))

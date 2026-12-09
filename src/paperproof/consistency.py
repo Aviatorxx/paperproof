@@ -270,7 +270,7 @@ def assess(left, right, dimension):
     return ("match" if a["value"] == b["value"] else "mismatch"), ""
 
 
-def compare_pair(pages, tables, pair):
+def compare_pair(pages, tables, pair, value_issue=""):
     left, right = (read_mention(pages, tables, pair[name]) for name in ("left", "right"))
     requested = pair.get("compare", ["value", "unit"])
     first, second = left["value"], right["value"]
@@ -287,7 +287,7 @@ def compare_pair(pages, tables, pair):
     for dimension in supporting:
         comparisons[dimension] = ("needs_review", issue) if issue else assess(left, right, dimension)
     if "value" in requested:
-        reason = issue or left["value_issue"] or right["value_issue"]
+        reason = issue or left["value_issue"] or right["value_issue"] or value_issue
         if not reason and any(status != "match" for status, _ in comparisons.values()):
             reason = "incompatible_context"
         if reason:

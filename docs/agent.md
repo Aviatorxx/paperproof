@@ -15,6 +15,8 @@ paperproof check-stats paper.pdf results.csv rules.json --json
 paperproof check-stats --rules-schema
 paperproof find-mentions paper.pdf "top-1 accuracy" --json
 paperproof check-consistency paper.pdf links.json --json
+paperproof discover-links paper.pdf --json
+paperproof check-candidates paper.pdf --id CONFIRMED_ID --json
 ```
 
 `--json` emits one JSON object to stdout. Omit `-o` for a results-only call. Exit code `0` means the comparison ran. Exit code `2` signals invalid CLI usage or an execution error. Expected execution errors return `status: "error"` and an `error` object in JSON mode. Usage errors are written to stderr.
@@ -42,7 +44,7 @@ uv tool dir --bin
 To install the published wheel with MCP support, run the following command.
 
 ```bash
-uv tool install 'paperproof-cli[mcp] @ https://github.com/Aviatorxx/paperproof/releases/download/v0.5.0/paperproof_cli-0.5.0-py3-none-any.whl'
+uv tool install 'paperproof-cli[mcp] @ https://github.com/Aviatorxx/paperproof/releases/download/v0.6.0/paperproof_cli-0.6.0-py3-none-any.whl'
 ```
 
 Use the absolute path to `paperproof-mcp` from the directory printed above. Configure the client to start it with the shared manuscript directory as `--root`. For example, a client that accepts an `mcpServers` JSON configuration can use:
@@ -70,6 +72,8 @@ The server reads local files under `--root` and returns structured JSON. Use pat
 | `check_stats` | `paper_pdf`, `data_csv`, `rules_json` |
 | `find_mentions` | `paper_pdf`, `phrase`, optional `page` and `limit` |
 | `check_consistency` | `paper_pdf`, `links_json` |
+| `discover_links` | `paper_pdf`, optional `limit` |
+| `check_candidates` | `paper_pdf`, `confirmed_ids` |
 
 Example arguments for `compare_csv`. The optional tolerances use decimal strings. The default limit is 50 findings with full counts.
 
@@ -88,4 +92,4 @@ The [PaperProof workflow](../skills/paperproof/SKILL.md) can be copied into an a
 
 When preparing statistical rules, confirm the numerator, denominator, baseline, and display convention against the source. Call `check_stats` after saving the rules. For each finding, cite the original PDF page and the relevant CSV line or lines. Surface missing data separately from a computed discrepancy. [Statistical rules guide](stats-check.md)
 
-For consistency within a paper, use phrase search to identify candidates and inspect the text and the original pages. Create links using `paperproof check-consistency --links-schema`. Set `confirmed` only for an association verified against the same metric, dataset, and evaluation setup. Keep other links unconfirmed, then run `check_consistency`. Cite both locations and read each requested dimension before describing the finding. [Consistency rules guide](consistency.md)
+For consistency within a paper, start with `discover_links` and present candidates with their evidence, both locations, and any uncertainty. After the user confirms specific IDs, send only those IDs to `check_candidates`. For a known pair the scanner misses, use phrase search and explicit links. [Automatic discovery guide](discovery.md) · [Manual rules guide](consistency.md)

@@ -199,8 +199,13 @@ def main(argv=None):
         from .consistency import consistency_cli
 
         return consistency_cli(argv[0], argv[1:])
+    if argv and argv[0] in {"discover-links", "check-candidates"}:
+        from .discovery_cli import discovery_cli
+
+        return discovery_cli(argv[0], argv[1:])
     parser = argparse.ArgumentParser(prog="paperproof", description=__doc__,
-                                     epilog="Other commands: check-consistency, find-mentions, compare-csv, "
+                                     epilog="Other commands: discover-links, check-candidates, check-consistency, "
+                                            "find-mentions, compare-csv, "
                                             "check-stats, check-data, data-template. "
                                             "Run paperproof COMMAND --help for details.")
     parser.add_argument("author_pdf", type=Path, nargs="?", help="author's draft PDF")

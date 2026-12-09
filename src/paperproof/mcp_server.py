@@ -8,6 +8,7 @@ from .cli import PaperProofError, run
 from .consistency import compare_consistency, find_mentions as search_mentions
 from .csv_diff import compare_csv as run_csv_comparison
 from .data_check import compare_pdf_data
+from .discovery_cli import run_approved, run_discovery
 from .stats_check import compare_stats
 
 
@@ -123,6 +124,33 @@ def main():
         """
         try:
             return compare_consistency(local_path(paper_pdf), local_path(links_json))
+        except PaperProofError as error:
+            raise ToolError(f"{error.code}: {error}") from error
+
+    @server.tool(structured_output=True,
+                 annotations=ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=False))
+    def discover_links(paper_pdf: str, limit: int = 50) -> dict[str, Any]:
+        """Suggest cross-section links with both PDF locations and matching evidence.
+
+        All returned IDs are candidates. Present their model, dataset, and
+        uncertainty evidence to the user before requesting confirmation.
+        """
+        try:
+            return run_discovery(local_path(paper_pdf), limit)
+        except PaperProofError as error:
+            raise ToolError(f"{error.code}: {error}") from error
+
+    @server.tool(structured_output=True,
+                 annotations=ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=False))
+    def check_candidates(paper_pdf: str, confirmed_ids: list[str]) -> dict[str, Any]:
+        """Check previously discovered IDs explicitly confirmed by the user.
+
+        Only pass IDs the user has approved as referring to the same metric
+        and scope. IDs are bound to the original PDF. Report unresolved
+        dimensions separately and cite both original PDF pages.
+        """
+        try:
+            return run_approved(local_path(paper_pdf), confirmed_ids)
         except PaperProofError as error:
             raise ToolError(f"{error.code}: {error}") from error
 

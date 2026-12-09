@@ -1,0 +1,31 @@
+{
+  "efficientnet": {
+    "same_claim": [
+      "b0a99f6269426bf77478", "ed9110d6209c78a175a4", "d6e54e8adbec931e33c4",
+      "710cd8531c39618a9dba", "086faf9aa18b6000d7d7", "8acea2cd2c30fdc7651b",
+      "4c33b03dfcf9869d8341", "ce31f5cec72de91ff08a", "88ab0812fe29e1dd139b"
+    ],
+    "wrong_scope": [],
+    "qualified": []
+  },
+  "efficientnetv2": {
+    "same_claim": [
+      "3dd3123e634ff298d232", "7788e6b6aa8ca4699a48", "1f0d08594bd7bdf002b4",
+      "6b8574febf44749db291", "d1ded165b544266525b7"
+    ],
+    "wrong_scope": [
+      "ca59e223d3813cb6a8ac", "910e25ab765622c1adf7", "b111c6f43d289d66043b",
+      "3c57a981891ffb8e4671", "b459fd4755c85a065fdd", "4e558e72d61232b75098",
+      "19f6af39ecc75da4012c", "fc7ad7540a91c7ef03c4", "21be9e9259878f4fdf6b",
+      "efd323f3eefea3768922"
+    ],
+    "qualified": []
+  },
+  "aacl-227": {
+    "same_claim": ["7979bfbd82fb362da5a3", "bd8985798ca5d27934d4"],
+    "wrong_scope": [],
+    "qualified": []
+  },
+  "braid-journal": {"same_claim": [], "wrong_scope": [], "qualified": []},
+  "livebench-v1": {"same_claim": [], "wrong_scope": [], "qualified": ["a3d7fff69def107c1522"]}
+}

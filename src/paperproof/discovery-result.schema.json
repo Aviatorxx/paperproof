@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PaperProof candidate links v1",
+  "type": "object",
+  "required": ["schema_version", "mode", "tool_version", "status"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "mode": {"const": "pdf_link_candidates"},
+    "tool_version": {"type": "string"},
+    "status": {"enum": ["candidates_found", "no_candidates", "error"]},
+    "pdf_file": {"type": "string"},
+    "pdf_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "candidates_total": {"$ref": "#/$defs/count"},
+    "candidates_omitted": {"$ref": "#/$defs/count"},
+    "mentions_by_role": {
+      "type": "object",
+      "required": ["abstract", "body", "figure_caption", "table"],
+      "additionalProperties": {"$ref": "#/$defs/count"}
+    },
+    "warnings": {"type": "array", "items": {"type": "string"}},
+    "review_required": {"const": true},
+    "candidates": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["id", "left", "right", "evidence", "compare", "status"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[0-9a-f]{20}$"},
+          "left": {"$ref": "#/$defs/mention"},
+          "right": {"$ref": "#/$defs/mention"},
+          "status": {"enum": ["candidate", "needs_review"]},
+          "compare": {"type": "array", "items": {"enum": ["value", "unit", "denominator", "basis"]}},
+          "evidence": {
+            "type": "object", "required": ["metric", "shared_model", "model_family", "shared_dataset",
+                                          "shared_terms", "review_reasons"],
+            "properties": {
+              "metric": {"type": "string"}, "shared_model": {"type": "string"}, "model_family": {"type": "string"},
+              "shared_dataset": {"type": "string"},
+              "shared_terms": {"type": "array", "items": {"type": "string"}},
+              "review_reasons": {"type": "array", "items": {"type": "string"}}
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "type": "object", "required": ["code", "message"],
+      "properties": {"code": {"type": "string"}, "message": {"type": "string"}}
+    }
+  },
+  "if": {"properties": {"status": {"const": "error"}}},
+  "then": {"required": ["error"]},
+  "else": {"required": ["pdf_file", "pdf_sha256", "candidates", "candidates_total", "candidates_omitted",
+                         "mentions_by_role", "warnings", "review_required"]},
+  "$defs": {
+    "count": {"type": "integer", "minimum": 0},
+    "mention": {
+      "type": "object", "required": ["role", "context", "value", "model", "dataset", "metric_cue"],
+      "properties": {
+        "role": {"enum": ["abstract", "body", "figure_caption", "table"]},
+        "context": {"type": "string"}, "model": {"type": "string"}, "dataset": {"type": "string"},
+        "metric_cue": {"type": "string"},
+        "value": {
+          "type": "object", "required": ["text", "page", "bbox", "value", "unit"],
+          "properties": {
+            "text": {"type": "string"}, "value": {"type": "string"}, "unit": {"type": "string"},
+            "page": {"type": "integer", "minimum": 1},
+            "bbox": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}}
+          }
+        }
+      }
+    }
+  }
+}
