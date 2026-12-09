@@ -1,61 +1,50 @@
 # Automatic discovery audit · 自动关联实测
 
-PaperProof v0.10.0 recovered all six remaining references on the three-paper v0.9.0 blind set, taking that regression from **4/10 to 10/10**. The set's flat false alarm fell from one to zero and its other-scope options from 19 to seven. On five additional papers with 17 pinned references, the release located **5/17** versus **4/17** in v0.9.0. It emitted more other-scope options on those five papers.
+PaperProof v0.11.0 retained all **63/83** pinned references previously found in a 27-paper replay. On the five papers from v0.10.0's blind tests, it reduced other-scope options from **108 to 48** while retaining all five previously located references. On five fresh PDFs, both versions located **4/18** and had the same review burden.
 
-上轮三篇盲测转入回归后，六组原漏报全部找回，**4/10 提升到 10/10**。该组的普通误报从 1 条降到 0 条，范围错配选项从 19 个降到 7 个。五篇新论文合计找回 **5/17**，上一版为 **4/17**。新论文上的范围错配选项有所增加。
+27 篇原样例共 83 组参考关联，上一版找回的 **63 组全部保留**。上一版的五篇盲测转入回归后，范围组错配选项从 **108 降到 48**，原找到的 5 组全部保留。五篇新论文上两版都找回 **4/18**，待确认规模也相同。
 
 ## Regression · 原样例回归
 
-| Suite | PDFs | v0.9.0 found | v0.10.0 found | Missed | Flat false alarms | Flagged flat pairs | Scope groups / options / other-scope options |
+| Suite or paper | v0.10.0 found | v0.11.0 found | Missed | Flat false alarms | Flagged flat pairs | Scope groups | Other-scope options, old → new |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Original and earlier regression suites | 19 | 48/56 | 48/56 | 8 | 0 | 103 | 22 / 82 / 60 |
-| MUSTER, arXiv v1, named UperFormer in the PDF | 1 | 1/2 | 2/2 | 0 | 0 | 2 | 0 / 0 / 0 |
-| SegViT | 1 | 0/5 | 5/5 | 0 | 0 | 5 | 3 / 10 / 7 |
-| KILT-dialogue experimental splits | 1 | 3/3 | 3/3 | 0 | 0 | 3 | 0 / 0 / 0 |
+| Earlier 22 PDFs | 58/66 | 58/66 | 8 | 0 | 113 | 25 | 67 → 67 |
+| DDP | 2/2 | 2/2 | 0 | 0 | 0 | 5 | 45 → 5 |
+| DataFormer | 1/5 | 1/5 | 4 | 0 | 2 | 1 | 15 → 1 |
+| ECENet | 2/3 | 2/3 | 1 | 1 | 3 | 3 | 14 → 14 |
+| SCARF | 0/4 | 0/4 | 4 | 0 | 0 | 0 | 0 → 0 |
+| SegNeXt | 0/3 | 0/3 | 3 | 1 | 1 | 3 | 34 → 28 |
+| **All 27 PDFs** | **63/83** | **63/83** | **20** | **2** | **119** | **37** | **175 → 115** |
 
-- **MUSTER, p. 1 → p. 8.** The ADE20K parent heading covers a plain mIoU column and a neighboring `ms+flip` column on a separate header line. The abstract's 50.18 and 51.8 land on the single-scale and multi-scale columns of the Swin-T-Base row. [Original PDF](https://arxiv.org/pdf/2211.13928v1)
-- **SegViT.** The introduction on p. 2 and results on p. 7 link the COCO-Stuff-10K 50.3 to Table 2 on p. 7. PASCAL-Context results on p. 7 use “respectively” to match the 59-class 65.3 and 60-class 59.3 to Table 3 on p. 8. The PASCAL-Context introduction leaves the class count unspoken, so deciding between the two options still requires review. [Original PDF](https://papers.neurips.cc/paper_files/paper/2022/file/20189b1aaa8edbb6d8bd6c1067ab5f3f-Paper-Conference.pdf)
-- **KILT-dialogue.** All three experimental split sizes still point to Table 7 on p. 8. The “Cluster 5” identifier on p. 10 no longer links to the MultiDoc2Dial test count. The two equal-size cross-split controls still pass. [Original PDF](https://aclanthology.org/2024.lrec-main.530.pdf#page=8)
+- **DDP.** The same-page Cityscapes results 82.95 and 83.21 still reach their respective Table 2 cells on p. 6. The first claim specifies step 1 and the second step 3. Each review group now presents only its stated step, with both scales when the text gives no scale. The equal 83.21 on a Swin-S row remains excluded. Across the whole DDP output, all five previously accepted associations remain available, including three outside the two pinned references. [DDP PDF](https://openaccess.thecvf.com/content/ICCV2023/papers/Ji_DDP_Diffusion_Model_for_Dense_Visual_Prediction_ICCV_2023_paper.pdf#page=6)
+- **DataFormer.** Comparisons with gains such as 6.29% and 4.34% no longer propose matches to absolute table scores. The correct 40.41 match remains available from p. 7 to p. 8 and still needs the class option selected. Comparator scores 38.02% and 35.05% each narrow to the stated class protocol, retaining their two formerly accepted options. [DataFormer PDF](https://openaccess.thecvf.com/content/CVPR2025W/NTIRE/papers/Abid_DataFormer_Differential_Additive_Transformer_for_Lightweight_Semantic_Segmentation_CVPRW_2025_paper.pdf#page=8)
+- **SegNeXt.** The 1.6- and 3.3-point comparisons in the results stop generating absolute-score options. The abstract's 2.0% gain still produces incorrect scope options, and the existing incorrect flat parameter-count pair remains flagged. [SegNeXt PDF](https://proceedings.neurips.cc/paper_files/paper/2022/file/08050f40fff41616ccfc3080e60a301a-Paper-Conference.pdf)
 
-原有 19 篇论文找回的 48 组全部保留。MUSTER 的两个数都定位到正确尺度。SegViT 正文的 59 类和 60 类按原文顺序分别定位，缺少类别数的引言保留人工确认。KILT 的三条样本数关联保留，原 Cluster 5 误报已去除。
+DDP 与 DataFormer 合计，范围组选项从 68 个减为 12 个，其中错配从 60 个降到 6 个。DDP 按步数排除其他行，原文没有说明尺度的组仍保留两列。DataFormer 保留绝对分数和明确标注类别数的比较对象分数，提升幅度留给相应统计口径的核对。
 
-## Independent tests · 独立盲测
+## Independent blind tests · 独立盲测
 
-Both batches used official PDFs pinned with SHA-256 hashes and physical PDF coordinates before related rule changes. The second batch was held out from the inline-scale correction. A found reference requires both correct locations and a compatible scope. A correct option still needs selection. Flat false alarms count pairs for different claims even when flagged. Other-scope options are reported separately from flat false alarms. No output was truncated at the 500-candidate limit.
+The three first-batch PDFs and location labels were pinned at [2f23e25](https://github.com/Aviatorxx/paperproof/commit/2f23e25). Both versions emitted zero candidates on that batch. We then pinned two additional PDFs at [492f2d0](https://github.com/Aviatorxx/paperproof/commit/492f2d0) before running either version on those files. Both batches used the same implementation frozen at [7256697](https://github.com/Aviatorxx/paperproof/commit/7256697).
 
-两批都先固定 PDF 哈希、人工点位和对照，再修改相关规则。定位和口径都对才算找回。正确的范围选项仍要人工选择。普通候选误报和范围组选项分别统计，误报可以同时带待确认标记。500 条的输出上限未发生截断。
-
-### First batch and release replay · 首批及发布版复跑
-
-| Paper | v0.9.0 found | First run found | Release found | Release missed | Flat false alarms | Flagged flat pairs | Scope groups / options / other-scope options |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| DDP | 2/2 | 0/2 | 2/2 | 0 | 0 | 0 | 6 / 50 / 45 |
-| ECENet | 2/3 | 2/3 | 2/3 | 1 | 1 | 3 | 3 / 16 / 14 |
-| SCARF | 0/4 | 0/4 | 0/4 | 4 | 0 | 0 | 0 / 0 / 0 |
-| **Total** | **4/9** | **2/9** | **4/9** | **5** | **1** | **3** | **9 / 66 / 59** |
-
-The first run placed the `+MS` label over the neighboring mIoU cells in DDP. Their coordinates were correct, but both pairs failed the strict scale check. The correction places `+MS` over its own column and restores both correct single-scale options at p. 6. The release leaves diffusion steps and scale alternatives open for these prose claims. The equal 83.21 in the Swin-S multi-scale row stays outside the candidate set for the ConvNeXt-L claim. [DDP original PDF](https://openaccess.thecvf.com/content/ICCV2023/papers/Ji_DDP_Diffusion_Model_for_Dense_Visual_Prediction_ICCV_2023_paper.pdf#page=6)
-
-ECENet's two PASCAL-Context links were retained. Its Cityscapes 84.5 was missed, and a SwinT-Base comparison was linked to the wrong table row. SCARF's four positives on PASCAL Context and Cityscapes were missed. [ECENet original PDF](https://openaccess.thecvf.com/content/ICCV2023/papers/Liu_Boosting_Semantic_Segmentation_from_the_Perspective_of_Explicit_Class_Embeddings_ICCV_2023_paper.pdf#page=7) · [SCARF original PDF](https://openaccess.thecvf.com/content/ICCV2021W/AVVision/papers/Ding_SCARF_A_Semantic_Constrained_Attention_Refinement_Network_for_Semantic_Segmentation_ICCVW_2021_paper.pdf#page=8)
-
-### Independent confirmation batch · 追加独立盲测
-
-| Paper | v0.9.0 found | v0.10.0 found | Missed | Flat false alarms | Flagged flat pairs | Scope groups / options / other-scope options |
+| Paper | v0.10.0 found | v0.11.0 found | Missed | Flat false alarms | Flagged flat pairs | Scope groups / options / other-scope options |
 |---|---:|---:|---:|---:|---:|---:|
-| DataFormer | 0/5 | 1/5 | 4 | 0 | 0 | 9 / 18 / 15 |
-| SegNeXt | 0/3 | 0/3 | 3 | 1 | 1 | 5 / 35 / 34 |
-| **Total** | **0/8** | **1/8** | **7** | **1** | **1** | **14 / 53 / 49** |
+| FASeg | 0/4 | 0/4 | 4 | 0 | 0 | 0 / 0 / 0 |
+| ViT-P | 0/5 | 0/5 | 5 | 0 | 0 | 0 / 0 / 0 |
+| DA-VPT | 0/2 | 0/2 | 2 | 0 | 0 | 0 / 0 / 0 |
+| SegFormer | 2/5 | 2/5 | 3 | 0 | 0 | 11 / 24 / 22 |
+| HRViT | 2/2 | 2/2 | 0 | 2 | 2 | 6 / 15 / 13 |
+| **Total** | **4/18** | **4/18** | **14** | **2** | **2** | **17 / 39 / 35** |
 
-DataFormer's 40.41 in the PASCAL Context results on p. 7 reaches Table 3 on p. 8 among two class options. The equal 33.8 GFLOPs control was excluded. The other four references were missed, and some comparisons of gains generated wrong scope options. SegNeXt's three links were missed and an incorrect parameter-count pair was flagged by both versions. [DataFormer original PDF](https://openaccess.thecvf.com/content/CVPR2025W/NTIRE/papers/Abid_DataFormer_Differential_Additive_Transformer_for_Lightweight_Semantic_Segmentation_CVPRW_2025_paper.pdf#page=8) · [SegNeXt original PDF](https://proceedings.neurips.cc/paper_files/paper/2022/file/08050f40fff41616ccfc3080e60a301a-Paper-Conference.pdf#page=9)
+SegFormer located the abstract's 84.0 Cityscapes result and the introduction's 51.8 ADE20K result in the baseline table on p. 7. Both verified options require review. HRViT located both 83.16 Cityscapes references. Its two false alarms linked parameter-count changes (55.4% fewer and 9% more) to absolute mIoU. Both versions excluded all six specific negative controls. In the first batch, zero emitted candidates means all 11 pinned references were missed. [SegFormer PDF](https://papers.neurips.cc/paper_files/paper/2021/file/64f1f27bf1b4ec22924fd0acb550c235-Paper.pdf#page=7) · [HRViT PDF](https://openaccess.thecvf.com/content/CVPR2022/papers/Gu_Multi-Scale_High-Resolution_Vision_Transformer_for_Semantic_Segmentation_CVPR_2022_paper.pdf#page=7)
 
-Across all five independent papers, v0.10.0 found **5/17**, missed **12**, and emitted **2** flat false alarms, **4** flagged flat pairs including the false alarms, and **23** scope groups with **119** options. The number of other-scope options increased from **83 to 108**. Separating DDP's scale columns widened its review lists. DataFormer contributed extra absolute-score options for prose about gains. The measured improvement is one newly found reference and recovery of the six specified old misses, with a higher review load on these new PDFs.
+首批三篇两版都未输出候选，11 组参考全部漏报。随后在冻结相同规则的情况下追加两篇，各找回 2 组。两条普通误报均来自 HRViT 把参数量变化配到 mIoU，且都已标为待确认。
 
-五篇合计找回 **5/17**，漏报 **12**，普通误报 **2** 条。普通待确认 **4** 条，包含这 2 条误报。另有 **23** 个范围组，共 **119** 个选项，其中错配 **108** 个，旧版为 **83** 个。DDP 的独立尺度列带来了更多候选，DataFormer 的提升幅度也触发了部分错误选项。
+Both versions scanned the same PDF bytes. Every emitted candidate was reviewed at a limit of 500 with no truncation. A reference counts as found only when both physical locations and the intended scope can be verified. A valid option in an ambiguous group contributes to that count and still requires confirmation. Flat false alarms and other-scope alternatives are counted separately.
 
 ## Reproduce · 复现
 
-Install v0.10.0 and optionally compare with a separate v0.9.0 executable. Pass `--initial` with an executable built from [the first frozen commit](https://github.com/Aviatorxx/paperproof/commit/ca33bda) to replay its first-batch results. [First blind labels](blind-v0.10.0-gold.json) · [Second blind labels](transfer-v0.10.0-gold.json) · [Candidate audit](audit-v0.10.0.json) · [Prior audit](https://github.com/Aviatorxx/paperproof/blob/v0.9.0/benchmark/discovery/RESULTS.md)
+Install v0.11.0 and optionally provide a separate v0.10.0 executable. [First blind labels](blind-v0.11.0-gold.json) · [Additional blind labels](transfer-v0.11.0-gold.json) · [Candidate audit](audit-v0.11.0.json) · [v0.10.0 audit](https://github.com/Aviatorxx/paperproof/blob/v0.10.0/benchmark/discovery/RESULTS.md)
 
 ```bash
-python3 benchmark/discovery/run.py proof-report/discovery-audit --baseline /path/to/v0.9.0/paperproof
+python3 benchmark/discovery/run.py proof-report/discovery-audit --baseline /path/to/v0.10.0/paperproof
 ```
