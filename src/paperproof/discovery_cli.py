@@ -166,6 +166,7 @@ REVIEW_LABELS = {
     "recovered_table": "表格值按表头位置识别，待确认同行",
     "pretraining_unspecified": "一处的预训练设置未明确",
     "count_scope": "样本范围需确认",
+    "count_model_scope": "一处按模型列出，确认使用的是同一批样本",
 }
 
 

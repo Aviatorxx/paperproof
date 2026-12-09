@@ -617,12 +617,15 @@ def compatible(left, right):
     if left.metric == COUNT_METRIC:
         if (not left.dataset or left.dataset != right.dataset or left.table_id == right.table_id
                 or (left.split and right.split and left.split != right.split)
-                or left.model != right.model):
+                or (left.model and right.model and left.model != right.model)):
             return None
-        return 10, {"metric": COUNT_METRIC, "shared_model": left.model if left.model == right.model else "",
-                    "model_family": "", "shared_dataset": left.dataset, "shared_pretraining": "",
-                    "shared_terms": [left.split] if left.split and left.split == right.split else [],
-                    "review_reasons": ["count_scope"]}
+        model_scope = bool(left.model) != bool(right.model)
+        return (3 if model_scope else 10), {
+            "metric": COUNT_METRIC, "shared_model": left.model if left.model == right.model else "",
+            "model_family": "", "shared_dataset": left.dataset, "shared_pretraining": "",
+            "shared_terms": [left.split] if left.split and left.split == right.split else [],
+            "review_reasons": ["count_scope", "count_model_scope"] if model_scope else ["count_scope"],
+        }
     same_model = left.model and left.model == right.model
     same_dataset = left.dataset and left.dataset == right.dataset
     same_family = left.model and right.model and (
