@@ -65,6 +65,7 @@
             "shared_dataset": {"type": "string"}, "shared_pretraining": {"type": "string"},
             "shared_evaluation_scale": {"enum": ["", "single-scale", "multi-scale"]},
             "shared_class_count": {"type": ["integer", "null"], "minimum": 2},
+            "shared_inference_steps": {"type": ["integer", "null"], "minimum": 1},
             "ordered_metrics": {"type": "array", "items": {"type": "string"}},
             "comparison_scope": {"type": "string"},
             "shared_terms": {"type": "array", "items": {"type": "string"}},
@@ -81,6 +82,7 @@
         "metric_cue": {"type": "string"}, "pretraining": {"type": "string"},
         "evaluation_scale": {"enum": ["", "single-scale", "multi-scale"]},
         "class_count": {"type": ["integer", "null"], "minimum": 2},
+        "inference_steps": {"type": ["integer", "null"], "minimum": 1},
         "configuration": {"type": "string"}, "split": {"type": "string"},
         "value": {
           "type": "object", "required": ["text", "page", "bbox", "value", "unit"],

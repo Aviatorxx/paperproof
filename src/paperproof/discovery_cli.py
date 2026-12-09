@@ -173,6 +173,7 @@ REVIEW_LABELS = {
     "average_scope": "确认平均范围、聚合方式和比较基线",
     "evaluation_scale_unspecified": "一处未注明单尺度或多尺度评估",
     "class_count_unspecified": "一处未注明参与评估的类别数",
+    "inference_steps_unspecified": "一处未注明推理步数",
 }
 
 
@@ -192,6 +193,8 @@ def write_candidates(pdf, source, output, stage, result):
                                                             "configuration", "split") if mention.get(f))
             if mention.get("class_count"):
                 scope += f' · {mention["class_count"]} 类'
+            if mention.get("inference_steps"):
+                scope += f' · 推理 {mention["inference_steps"]} 步'
             view.append(f'<div><p>{scope}</p><p>{escape(mention["context"])}</p>'
                         f'{figure(cell, pdf, source, color, output, stage, rendered, label=role)}</div>')
         why = [f'指标 {evidence["metric"]}']
@@ -203,6 +206,8 @@ def write_candidates(pdf, source, output, stage, result):
             why.append(f'数据集 {evidence["shared_dataset"]}')
         if evidence.get("shared_class_count"):
             why.append(f'类别数 {evidence["shared_class_count"]}')
+        if evidence.get("shared_inference_steps"):
+            why.append(f'推理 {evidence["shared_inference_steps"]} 步')
         if evidence.get("shared_pretraining"):
             why.append(f'预训练 {evidence["shared_pretraining"]}')
         if evidence.get("ordered_metrics"):

@@ -275,6 +275,7 @@ class MetricCell:
     class_count: int | None = None
     backbone: str = ""
     owned: bool = False
+    inference_steps: int | None = None
 
 
 @dataclass(frozen=True)
@@ -366,6 +367,7 @@ def paired_segmentation_columns(heading, rows, start, end, title):
 
 
 OWNED_MODEL = re.compile(r"^([A-Za-z][\w /.-]{0,55}?)\s*[#†‡]*\s*\(\s*(?:([^,)]{1,24}),\s*)?ours\s*\)", re.I)
+STEP_ROW = re.compile(r"^[\w-]+\s*\(\s*(?:step\s+([1-9]\d*)|([1-9]\d*)\s+(?:sampling\s+)?steps?)\s*\)", re.I)
 
 
 def model_row(rows, index, first_metric, backbone_x, segmentation):
@@ -448,6 +450,8 @@ def vision_table_cells(bands):
             backbone = next((m[0].casefold() for w in row if backbone_x is not None
                              and abs(w["x0"] - backbone_x) <= 24 and (m := MODEL_ID.match(w["text"]))), "")
             owned = bool(OWNED_MODEL.match(prefix)) or "(ours)" in prefix.casefold()
+            step_label = STEP_ROW.match(prefix) if segmentation else None
+            inference_steps = int(step_label[1] or step_label[2]) if step_label else None
             row_results = defaultdict(list)
             for column, dataset in columns:
                 metric, center, cue, scale = column.metric, column.center, column.label, column.scale
@@ -464,7 +468,7 @@ def vision_table_cells(bands):
                 row_results[metric, dataset, partition, scale, column.class_count, cue].append(
                     MetricCell(band, metric, model.casefold(), dataset, partition, training, label, cue,
                                cell_from(result, Cell, band.page), input_size, scale, configuration,
-                               column.class_count, backbone, owned)
+                               column.class_count, backbone, owned, inference_steps)
                 )
             # Repeated headers without a resolved scope cannot identify a cell.
             for indistinguishable in row_results.values():

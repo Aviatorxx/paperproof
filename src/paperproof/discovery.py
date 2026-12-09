@@ -109,12 +109,14 @@ class Mention:
     evaluation_scale: str = ""
     configuration: str = ""
     class_count: int | None = None
+    inference_steps: int | None = None
 
     def for_review(self):
         return {"role": self.role, "context": self.context, "value": self.cell,
                 "model": self.model, "dataset": self.dataset, "metric_cue": self.metric_cue,
                 "pretraining": self.pretraining, "evaluation_scale": self.evaluation_scale,
-                "configuration": self.configuration, "split": self.split, "class_count": self.class_count}
+                "configuration": self.configuration, "split": self.split, "class_count": self.class_count,
+                "inference_steps": self.inference_steps}
 
     def for_check(self):
         spec = {"role": self.role, "target": self.target}
@@ -817,6 +819,44 @@ OWN_REPORT = re.compile(r"\bour\s+(?:\w+\s+){0,2}(?:method|model|version|network
 TABLE_REF = re.compile(r"\bTable\s+([A-Z]?\d+(?:[.-]\d+)*)\b", re.I)
 ORDERED_CLASSES = re.compile(r"\bm\s*IoU(?:\s+of)?\s+(\d+(?:\.\d+)?\s*%)\s+and\s+"
                              r"(\d+(?:\.\d+)?\s*%)\s*(?:,\s*)?respectively\b", re.I)
+STEP_VALUE = r"(?:step\s+([1-9]\d*)|([1-9]\d*)\s+(?:(?:sampling|denoising|inference)\s+)?steps?)"
+STEP_MARKER = re.compile(r"\(\s*" + STEP_VALUE + r"\s*\)", re.I)
+AFTER_SCORE_STEP = re.compile(r"\s*(?:m\s*IoU\s*)?" + STEP_MARKER.pattern, re.I)
+AFTER_SCORE_SCALE = re.compile(r"\s*(?:m\s*IoU\s*)?(?:\(\s*|(?:under|for|with|using)\s+)"
+                               r"(single[- ]scale|multi[- ]scale)(?=\s|\))", re.I)
+CLOSE_CLASS = re.compile(r"\s*\(\s*m\s*IoU\s*([1-9][0-9]{1,2})\s*\)", re.I)
+GAIN_LEAD = re.compile(r"\b(?:by\s+|(?:margins?|gains?|improvements?|increases?|reductions?)\s+of\s+|"
+                       r"(?:improv(?:es|ed)|gain(?:s|ed))\s+)(?=[+−-]?\d)", re.I)
+GAIN_VALUE = re.compile(r"[+−-]?\d+(?:\.\d+)?(?:\s*(?:%|(?:percentage\s+)?points?\b|pp\b))?", re.I)
+GAIN_SERIES_MORE = re.compile(r"\s*(?:\(\s*m\s*IoU\s*\d*\s*\)\s*)?(?:,\s*(?:and\s+)?|and\s+)", re.I)
+GAIN_AFTER = re.compile(r"\s*(?:percentage\s+points?|points?|pp|%)?\s*"
+                        r"(?:\([^)]{0,35}\)\s*)?(?:higher|lower|better|worse)\b", re.I)
+PAREN_BASELINE_SCORE = re.compile(r"\b(?:compared? (?:to|with)|versus)\b[^;()]{1,90}\(\s*m\s*IoU\s*=\s*$", re.I)
+
+
+def gain_positions(text):
+    """Locate change magnitudes, including a list governed by a single change cue."""
+    positions = set()
+    for marker in GAIN_LEAD.finditer(text):
+        pos = marker.end()
+        while amount := GAIN_VALUE.match(text, pos):
+            positions.add(amount.start())
+            following = GAIN_SERIES_MORE.match(text, amount.end())
+            if not following:
+                break
+            pos = following.end()
+    return positions
+
+
+def steps_for_score(text, left, start, end, right):
+    # A score's immediate parenthesis overrides an earlier step in a comparison.
+    suffix = AFTER_SCORE_STEP.match(text, end, right)
+    if suffix:
+        return int(suffix[1] or suffix[2])
+    for marker in reversed(list(STEP_MARKER.finditer(text, max(left, start - 115), start))):
+        if not re.search(r"\d+(?:\.\d+)?\s*(?:%|m\s*IoU\b)", text[marker.end():start], re.I):
+            return int(marker[1] or marker[2])
+    return None
 
 
 def segmentation_class_scopes(text):
@@ -882,6 +922,7 @@ def scoped_vision_links(pages, blocks, bands, covered):
         numbers = list(numeric_spans(tokens))
         named = list(identity.finditer(text))
         counts = segmentation_class_scopes(text)
+        gains = gain_positions(text)
         for start, end, value_words, parsed in numbers:
             picked = pick_metric(text, start, end, hits, numbers)
             amount, negative, unit = parsed
@@ -902,11 +943,15 @@ def scoped_vision_links(pages, blocks, bands, covered):
                     picked = "mIoU", f"mIoU · Table {table_ref}"
             if not picked or picked[0] not in (*VISION_METRICS, "accuracy"):
                 continue
+            value_text = line_text(value_words)
+            if (picked[0] == "mIoU" and (start in gains or
+                    (not value_text.endswith((",", ")", ";")) and GAIN_AFTER.match(text, end, right)))):
+                continue
             if (COMPARATIVE.search(before) or UNRESOLVED_REFERENT.search(before)
                     or REF_NUMBER.search(before) or COUNT_SUFFIX.match(after)
-                    or (line_text(value_words).startswith("(") and
+                    or (value_text.startswith("(") and
                         re.search(r"\b(?:prev(?:ious)? best|surpass\w*)\b", before, re.I))
-                    or (not line_text(value_words).endswith((",", ")", ";"))
+                    or (not value_text.endswith((",", ")", ";"))
                         and re.match(r"\s+(?:higher|lower|better|worse|faster|slower)\b", after, re.I))):
                 continue
             if (not unit and page > 1 and not (picked[0] == "mIoU" and re.match(r"\s+mIoU\b", after, re.I)) and not re.search(
@@ -920,6 +965,9 @@ def scoped_vision_links(pages, blocks, bands, covered):
                     candidates = self_names
             chosen = candidates[-1][0].casefold() if candidates else paper_model
             chosen = chosen if chosen in names else chosen.removesuffix("s")
+            baseline = PAREN_BASELINE_SCORE.search(before) if picked[0] == "mIoU" else None
+            if baseline and not any(m.start() >= max(left, start - 115) + baseline.start() for m in candidates):
+                continue
             if picked[0] == "mIoU" and OWN_REPORT.search(before) and paper_model in owned and chosen not in owned:
                 chosen = paper_model
             if not chosen:
@@ -932,6 +980,9 @@ def scoped_vision_links(pages, blocks, bands, covered):
             if metric == "mIoU":
                 dataset, table_ref, classes = segmentation_scope(text, start, end, left, right)
                 classes = counts.get(start, classes)
+                class_label = CLOSE_CLASS.match(text, end, right)
+                if class_label:
+                    classes = int(class_label[1])
                 if not dataset and re.search(r"\bval(?:idation)?\s+(?:set|split)\b", local, re.I):
                     known = {item.dataset for item in cells if item.metric == metric and family(item.model) == family(chosen)}
                     if len(known) == 1:
@@ -959,13 +1010,18 @@ def scoped_vision_links(pages, blocks, bands, covered):
                 cited = [item for item in opposite if item.band.number == table_ref]
                 if cited:
                     opposite = cited
+            steps = steps_for_score(text, left, start, end, right) if metric == "mIoU" else None
+            if steps and any(item.inference_steps for item in opposite):
+                opposite = [item for item in opposite if item.inference_steps == steps]
             size = re.search(r"\b(?:resolution|image size|input size)(?:\s+of)?\s+([1-9][0-9]{2})(?![0-9][0-9])", before, re.I)
             trained = re.search(r"\bImageNet[- ]?(1k|21k|22k)\s+pre[- ]?training\b", before, re.I)
             training = data_id("ImageNet" + trained[1]) if trained else ""
             modes = [m for m in SCALE_IN_PROSE.finditer(local) if 0 <= start - origin - m.end() <= 95]
             if not modes:
                 modes = [m for m in SCALE_IN_PROSE.finditer(local) if 0 <= m.start() - (end - origin) < 28]
-            mode = scale_name(modes[-1][1]) if modes and metric == "mIoU" else ""
+            direct_mode = AFTER_SCORE_SCALE.match(text, end, right) if metric == "mIoU" else None
+            mode = scale_name(direct_mode[1]) if direct_mode else (
+                scale_name(modes[-1][1]) if modes and metric == "mIoU" else "")
             configurations = {item.configuration for item in opposite if item.configuration and
                               re.search(r"(?<![\w-])" + re.escape(item.configuration) + r"(?![\w-])", before, re.I)}
             configuration = next(iter(configurations)) if len(configurations) == 1 else ""
@@ -993,7 +1049,7 @@ def scoped_vision_links(pages, blocks, bands, covered):
                     and abstract_at < value["bbox"][1] < intro_at and value["bbox"][2] < pages.pdf.pages[0].width / 2):
                 source_role = "abstract"
             lhs = Mention(source_role, metric, cue, context, value, region(value), chosen, dataset, pretraining=training,
-                          evaluation_scale=mode, configuration=configuration, class_count=classes)
+                          evaluation_scale=mode, configuration=configuration, class_count=classes, inference_steps=steps)
             anchors[metric, family(chosen)].append((lhs, {item.cell for item in opposite}))
             for item in opposite:
                 magnitude, _, unit = scalar(item.cell.text)
@@ -1003,12 +1059,14 @@ def scoped_vision_links(pages, blocks, bands, covered):
                 rhs = Mention("table", metric, item.heading, row, printed, region(printed), item.model, item.dataset,
                               pretraining=item.training, table_id=item.band.number, display_unit=display_unit,
                               evaluation_scale=item.evaluation_scale, configuration=item.configuration,
-                              class_count=item.class_count)
+                              class_count=item.class_count, inference_steps=item.inference_steps)
                 reasons = ["hierarchical_header"]
                 if bool(item.evaluation_scale) != bool(mode):
                     reasons.append("evaluation_scale_unspecified")
                 if bool(item.class_count) != bool(classes):
                     reasons.append("class_count_unspecified")
+                if bool(item.inference_steps) != bool(steps):
+                    reasons.append("inference_steps_unspecified")
                 if len(opposite) > 1 or chosen != item.model or (item.training and not training):
                     reasons.append("table_scope")
                 yield 14, lhs, rhs, {
@@ -1017,6 +1075,7 @@ def scoped_vision_links(pages, blocks, bands, covered):
                     "shared_dataset": dataset, "shared_pretraining": training if training == item.training else "",
                     "shared_evaluation_scale": mode if mode == item.evaluation_scale else "",
                     "shared_class_count": classes if classes == item.class_count else None,
+                    "shared_inference_steps": steps if steps == item.inference_steps else None,
                     "shared_terms": [term for term in (item.heading, item.partition, item.input_size, backbone) if term],
                     "review_reasons": reasons,
                 }

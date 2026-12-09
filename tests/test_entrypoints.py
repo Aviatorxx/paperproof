@@ -535,6 +535,75 @@ ET
         self.assertEqual({(c["evidence"]["shared_class_count"], c["left"]["value"]["value"], c["right"]["value"]["value"])
                           for c in result["candidates"]}, {(59, "59.3", "65.3"), (60, "58.6", "59.3")})
 
+    def test_discovery_keeps_steps_and_scales_separate(self):
+        source = self.root / "steps.pdf"
+        positioned_fixture(source, """0.8 w
+42 328 m 352 328 l S
+42 288 m 352 288 l S
+42 234 m 352 234 l S
+BT /F1 9 Tf
+1 0 0 1 46 452 Tm (1. Introduction) Tj
+1 0 0 1 46 426 Tm (Masker with Model-X7 achieves 61.5 mIoU (step 3) on ADE20K.) Tj
+1 0 0 1 46 410 Tm (Masker with Model-X7 yields a multi-scale mIoU of 61.5 (step 3) on ADE20K.) Tj
+1 0 0 1 46 354 Tm (Table 1. Semantic segmentation on ADE20K.) Tj
+1 0 0 1 49 307 Tm (Method) Tj
+1 0 0 1 145 307 Tm (Backbone) Tj
+1 0 0 1 211 307 Tm (mIoU) Tj
+1 0 0 1 294 307 Tm (+MS) Tj
+1 0 0 1 49 267 Tm (Masker (step 1)) Tj
+1 0 0 1 145 267 Tm (Model-X7) Tj
+1 0 0 1 213 267 Tm (60.2) Tj
+1 0 0 1 296 267 Tm (61.5) Tj
+1 0 0 1 49 250 Tm (Masker (step 3)) Tj
+1 0 0 1 145 250 Tm (Model-X7) Tj
+1 0 0 1 213 250 Tm (61.5) Tj
+1 0 0 1 296 250 Tm (62.7) Tj
+ET
+""")
+        done = self.cli("discover-links", source, "--json")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        result = json.loads(done.stdout)
+        candidate, = result["candidates"]
+        self.assertEqual(candidate["right"]["value"]["value"], "62.7")
+        self.assertEqual(candidate["evidence"]["shared_inference_steps"], 3)
+        group, = result["scope_groups"]
+        self.assertEqual({p["right"]["evaluation_scale"] for p in group["options"]}, {"single-scale", "multi-scale"})
+        self.assertEqual({p["right"]["inference_steps"] for p in group["options"]}, {3})
+
+    def test_discovery_excludes_gain_lists_from_absolute_miou(self):
+        source = self.root / "gains.pdf"
+        positioned_fixture(source, """0.8 w
+42 320 m 352 320 l S
+42 285 m 352 285 l S
+42 240 m 352 240 l S
+BT /F1 9 Tf
+1 0 0 1 46 452 Tm (1. Introduction) Tj
+1 0 0 1 46 426 Tm (Model-X7 achieves 38.02% (mIoU59) on PASCAL-Context.) Tj
+1 0 0 1 46 412 Tm (On PASCAL-Context it outperforms Model-X8 by 6.29%) Tj
+1 0 0 1 46 398 Tm ((mIoU59) and 4.34% (mIoU60).) Tj
+1 0 0 1 46 354 Tm (Table 1. Semantic segmentation on PASCAL-Context.) Tj
+1 0 0 1 49 303 Tm (Method) Tj
+1 0 0 1 145 303 Tm (Params) Tj
+1 0 0 1 211 303 Tm (mIoU59) Tj
+1 0 0 1 294 303 Tm (mIoU60) Tj
+1 0 0 1 49 266 Tm (Model-X7) Tj
+1 0 0 1 145 266 Tm (29M) Tj
+1 0 0 1 215 266 Tm (38.02) Tj
+1 0 0 1 298 266 Tm (35.05) Tj
+1 0 0 1 49 250 Tm (Model-X8) Tj
+1 0 0 1 145 250 Tm (29M) Tj
+1 0 0 1 215 250 Tm (31.73) Tj
+1 0 0 1 298 250 Tm (30.71) Tj
+ET
+""")
+        done = self.cli("discover-links", source, "--json")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        result = json.loads(done.stdout)
+        self.assertEqual(result["scope_groups"], [])
+        candidate, = result["candidates"]
+        self.assertEqual(candidate["left"]["value"]["value"], "38.02")
+        self.assertEqual(candidate["evidence"]["shared_class_count"], 59)
+
     @unittest.skipUnless(importlib.util.find_spec("mcp"), "install the MCP extra")
     def test_mcp_stdio_compare_and_root(self):
         from jsonschema import Draft202012Validator
