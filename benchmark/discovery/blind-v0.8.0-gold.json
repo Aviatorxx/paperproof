@@ -1,0 +1,40 @@
+{
+  "protocol": "PDF versions, physical page coordinates (PDF points), claim scope and values pinned before editing discovery. Picked papers for three target formats by inspecting their original PDFs. Evaluate all emitted pairs up to 500 per PDF, audit every flat pair and every scope option separately, and report misses against these targeted references. An option with the correct evidence counts as a located reference and stays pending.",
+  "papers": {
+    "deit": {
+      "url": "https://proceedings.mlr.press/v139/touvron21a/touvron21a.pdf",
+      "sha256": "cda84d183eaf19db264264a3627bf51643852ef437d71ca6af36409cee8ac2d5",
+      "pairs": [
+        {"claim":"Distilled DeiT-B at 384 px, ImageNet top-1; abstract to Table 5", "value":"85.2", "left":[1,120.6,423.9], "right":[7,226.2,512.8]},
+        {"claim":"Distilled DeiT-B at 384 px, ImageNet top-1; approach to Table 5", "value":"85.2", "left":[4,447.5,709.1], "right":[7,226.2,512.8]},
+        {"claim":"Distilled DeiT-B at 384 px, ImageNet top-1; results to Table 5", "value":"85.2", "left":[6,516,410.5], "right":[7,226.2,512.8]}
+      ]
+    },
+    "emnlp1659": {
+      "url": "https://aclanthology.org/2025.emnlp-main.1659.pdf",
+      "sha256": "e2b2ad9a9acefdff13cc250eb02963973830fd941e89891bdbef3e074af77347",
+      "pairs": [
+        {"claim":"GSM8K official train size, paragraph to Table 19", "value":"7473", "left":[51,104.4,721.1], "right":[51,410.1,94.7]},
+        {"claim":"GSM8K official test size, paragraph to Table 19", "value":"1319", "left":[51,277,721.1], "right":[51,498.2,94.7]},
+        {"claim":"ARC-Easy train size, list to Table 19", "value":"2251", "left":[51,437.2,246.3], "right":[51,410.1,104.6]},
+        {"claim":"ARC-Easy test size, list to Table 19", "value":"2376", "left":[51,379.8,259.9], "right":[51,498.2,104.6]},
+        {"claim":"CommonsenseQA train size, paragraph to Table 19", "value":"9741", "left":[51,427.8,339], "right":[51,410.1,124.6]},
+        {"claim":"CommonsenseQA validation size, paragraph to Table 19", "value":"1221", "left":[51,317.8,352.5], "right":[51,454.1,124.6]},
+        {"claim":"CommonsenseQA test size, paragraph to Table 19", "value":"1140", "left":[51,463.1,352.5], "right":[51,498.2,124.6]},
+        {"claim":"HellaSwag train size, paragraph to Table 19", "value":"39905", "left":[51,422.2,427.6], "right":[51,410.1,134.5]}
+      ]
+    },
+    "mce": {
+      "url": "https://arxiv.org/pdf/2601.21557v2",
+      "sha256": "da2d47e8ade571d41fdca14da027542e363fb16f052a0c29499f3500351f0973",
+      "pairs": [
+        {"claim":"Offline MCE average relative gain over base DeepSeek-V3.1; introduction to Table 1", "value":"89.1", "left":[2,447.7,603.1], "right":[8,507.3,233.6]},
+        {"claim":"Offline MCE average relative gain over base DeepSeek-V3.1; observation 1 to Table 1", "value":"89.1", "left":[7,460.2,543.4], "right":[8,507.3,233.6]},
+        {"claim":"Offline MCE average relative gain over base DeepSeek-V3.1; observation 2 to Table 1", "value":"89.1", "left":[7,240.8,603.4], "right":[8,507.3,233.6]},
+        {"claim":"Online MCE average relative gain over base DeepSeek-V3.1; introduction to Table 1", "value":"74.1", "left":[2,493.4,603.1], "right":[8,507.3,304.8]},
+        {"claim":"Online MCE average relative gain over base DeepSeek-V3.1; observation 2 to Table 1", "value":"74.1", "left":[7,275.4,614.4], "right":[8,507.3,304.8]},
+        {"claim":"MCE with Gemma3-4B average relative gain over its base model; observation 1 to Table 2", "value":"172.6", "left":[7,179.5,576.1], "right":[8,451.5,597.9]}
+      ]
+    }
+  }
+}
