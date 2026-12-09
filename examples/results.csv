@@ -1,0 +1,6 @@
+table,row,column,value,unit,tolerance
+S1,East,Rate,0.00120,,
+S1,West,Offset,-0.6,,
+S1,North,Power,18,mW,
+S1,South,Rate,0.0026599,,0.000001
+S1,Central,Rate,0.00100,,

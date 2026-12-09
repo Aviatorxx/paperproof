@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PaperProof PDF and CSV check v1",
+  "type": "object",
+  "required": ["schema_version", "mode", "tool_version", "status"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "mode": {"const": "pdf_vs_csv"},
+    "tool_version": {"type": "string"},
+    "status": {"enum": ["matches_in_scope", "mismatches_found", "partial_coverage", "no_coverage", "error"]},
+    "pdf_file": {"type": "string"},
+    "csv_file": {"type": "string"},
+    "metrics": {
+      "type": "object",
+      "required": ["requested", "matched", "mismatched", "unchecked"],
+      "additionalProperties": {"type": "integer", "minimum": 0}
+    },
+    "checks": {"type": "array", "items": {"$ref": "#/$defs/check"}},
+    "warnings": {"type": "array", "items": {"type": "string"}},
+    "review_required": {"type": "boolean"},
+    "error": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {"code": {"type": "string"}, "message": {"type": "string"}}
+    }
+  },
+  "if": {"properties": {"status": {"const": "error"}}},
+  "then": {"required": ["error"]},
+  "else": {"required": ["pdf_file", "csv_file", "metrics", "checks", "warnings", "review_required"]},
+  "$defs": {
+    "check": {
+      "type": "object",
+      "required": ["table", "row", "column", "status", "reason", "kinds", "pdf", "csv"],
+      "properties": {
+        "table": {"type": "string"},
+        "row": {"type": "string"},
+        "column": {"type": "string"},
+        "status": {"enum": ["match", "mismatch", "needs_review"]},
+        "reason": {"type": "string"},
+        "kinds": {"type": "array", "uniqueItems": true, "items": {"enum": ["number", "sign", "unit"]}},
+        "pdf": {
+          "type": ["object", "null"],
+          "required": ["text", "page", "bbox", "unit"],
+          "properties": {
+            "text": {"type": "string"},
+            "page": {"type": "integer", "minimum": 1},
+            "bbox": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}},
+            "unit": {"type": "string"}
+          }
+        },
+        "csv": {
+          "type": "object",
+          "required": ["line", "value", "unit", "tolerance"],
+          "properties": {
+            "line": {"type": "integer", "minimum": 2},
+            "value": {"type": "string"},
+            "unit": {"type": "string"},
+            "tolerance": {"type": "string"}
+          }
+        }
+      }
+    }
+  }
+}

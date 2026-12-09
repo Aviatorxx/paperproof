@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Make an offline report for two versions of a paper PDF."""
+"""Compare paper proofs and tabular data locally."""
 
 import argparse
 from dataclasses import asdict
@@ -42,7 +42,7 @@ def pdf_link(source, output, page):
     return f"{url}#page={page}"
 
 
-def figure(cell, pdf, source, side, output, stage, rendered):
+def figure(cell, pdf, source, side, output, stage, rendered, label=None):
     page = pdf.pages[cell.page - 1]
     image = f"pages/{side}-{cell.page}.png"
     if image not in rendered:
@@ -55,7 +55,7 @@ def figure(cell, pdf, source, side, output, stage, rendered):
     box = dict(left=(x0 - page_x) / page.width, top=(top - page_y) / page.height,
                width=(x1 - x0) / page.width, height=(bottom - top) / page.height)
     style = ";".join(f"{name}:{value:.5%}" for name, value in box.items())
-    label = "作者稿" if side == "old" else "校样"
+    label = label or ("作者稿" if side == "old" else "校样")
     link = escape(pdf_link(source, output, cell.page), quote=True)
     return f"""<figure class="{side}">
 <figcaption><div><strong>{label} · 第 {cell.page} 页</strong><br><span>{escape(source.name)}</span></div>
@@ -125,11 +125,25 @@ def input_pdf(source):
     return path
 
 
+def pdf_problem(error):
+    cause = error.args[0] if isinstance(error, PdfminerException) and error.args else error
+    if isinstance(cause, PDFEncryptionError):
+        return PaperProofError("encrypted_pdf", "Open and save an unlocked copy of the PDF locally.")
+    return PaperProofError("invalid_pdf", str(error) or "The PDF could not be parsed.")
+
+
 def save_report(old, new, sources, output, result, findings):
+    def render(stage):
+        write_report(old, new, *sources, output, stage, findings, result["warnings"], result["metrics"])
+
+    publish_report(output, result, render)
+
+
+def publish_report(output, result, render):
     output.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".paperproof-", dir=output) as staging:
         stage = Path(staging)
-        write_report(old, new, *sources, output, stage, findings, result["warnings"], result["metrics"])
+        render(stage)
         (stage / "findings.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         if (stage / "pages").is_dir():
             (output / "pages").mkdir(exist_ok=True)
@@ -161,17 +175,25 @@ def run(old_source, new_source, output=None):
             if output is not None:
                 save_report(old, new, (old_source, new_source), Path(output).expanduser().resolve(), result, findings)
     except (PSException, PdfminerException, MalformedPDFException, ValueError) as error:
-        cause = error.args[0] if isinstance(error, PdfminerException) and error.args else error
-        if isinstance(cause, PDFEncryptionError):
-            raise PaperProofError("encrypted_pdf", "Open and save an unlocked copy of the PDF locally.") from error
-        raise PaperProofError("invalid_pdf", str(error) or "The PDF could not be parsed.") from error
+        raise pdf_problem(error) from error
     except OSError as error:
         raise PaperProofError("io_error", str(error)) from error
     return result
 
 
-def main():
-    parser = argparse.ArgumentParser(prog="paperproof", description=__doc__)
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] in {"check-data", "data-template"}:
+        from .data_check import data_cli
+
+        return data_cli(argv[0], argv[1:])
+    if argv and argv[0] == "compare-csv":
+        from .csv_diff import csv_cli
+
+        return csv_cli(argv[1:])
+    parser = argparse.ArgumentParser(prog="paperproof", description=__doc__,
+                                     epilog="Other commands: compare-csv, check-data, data-template. "
+                                            "Run paperproof COMMAND --help for details.")
     parser.add_argument("author_pdf", type=Path, nargs="?", help="author's draft PDF")
     parser.add_argument("proof_pdf", type=Path, nargs="?", help="revised or production proof PDF")
     parser.add_argument("-o", "--output", type=Path, help="write index.html, findings.json and page previews here")
@@ -180,7 +202,7 @@ def main():
     modes.add_argument("--schema", action="store_true", help="print the JSON Schema for --json output")
     parser.add_argument("--json", action="store_true", help="emit only JSON to stdout; skip files unless -o is given")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.schema:
         if args.author_pdf or args.proof_pdf or args.output:
             parser.error("--schema takes no PDF or output directory arguments")

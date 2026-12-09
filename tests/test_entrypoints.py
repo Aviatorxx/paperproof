@@ -2,6 +2,7 @@
 
 import asyncio
 import importlib.util
+from importlib.metadata import distribution
 import json
 from pathlib import Path
 import shutil
@@ -10,10 +11,7 @@ import sys
 from tempfile import TemporaryDirectory
 import unittest
 
-import paperproof
-
-
-DEMO = Path(paperproof.__file__).with_name("demo")
+DEMO = Path(distribution("paperproof-cli").locate_file("paperproof/demo"))
 
 
 def blank_pdf(path):
@@ -85,6 +83,104 @@ class InstalledCLI(unittest.TestCase):
         self.assertEqual(json.loads(failed.stdout)["error"]["code"], "invalid_pdf")
         self.assertEqual(json.loads(missing.stdout)["error"]["code"], "input_not_found")
 
+    def test_check_data_reports_coordinates_kinds_and_unchecked_cells(self):
+        evidence = self.root / "results.csv"
+        evidence.write_text("table,row,column,value,unit,tolerance\n"
+                            "S1,East,Rate,0.00120,,\n"
+                            "S1,West,Offset,-0.6,,2\n"
+                            "S1,North,Power,18,mW,\n"
+                            "S1,South,Rate,0.0026599,,0.000001\n"
+                            "S1,Central,Rate,0.00100,,\n", encoding="utf-8-sig")
+        output = self.root / "audit report"
+        done = self.cli("check-data", DEMO / "proof.pdf", evidence, "--json", "-o", output)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        result = json.loads(done.stdout)
+        self.assertEqual(result["mode"], "pdf_vs_csv")
+        self.assertEqual(result["status"], "mismatches_found")
+        self.assertTrue(result["review_required"])
+        self.assertEqual(result["metrics"], {"requested": 5, "matched": 1, "mismatched": 3, "unchecked": 1})
+        self.assertEqual([row["kinds"] for row in result["checks"]], [["number"], ["sign"], ["unit"], [], []])
+        self.assertEqual([row["csv"]["line"] for row in result["checks"]], [2, 3, 4, 5, 6])
+        self.assertEqual(result["checks"][0]["pdf"]["page"], 2)
+        self.assertIsNone(result["checks"][-1]["pdf"])
+        report = (output / "index.html").read_text(encoding="utf-8")
+        self.assertIn("proof.pdf#page=2", report)
+        self.assertIn("CSV · 第 2 行", report)
+
+    def test_data_template_left_blank_yields_no_coverage_and_duplicate_is_error(self):
+        source = DEMO / "proof.pdf"
+        template = self.cli("data-template", source, "--table", "S1")
+        self.assertEqual(template.returncode, 0, template.stderr)
+        lines = template.stdout.splitlines()
+        self.assertEqual(len(lines), 13)
+        self.assertTrue(all(line.endswith(",,,") for line in lines[1:]))
+        evidence = self.root / "template.csv"
+        evidence.write_text(template.stdout, encoding="utf-8")
+        unknown = self.cli("check-data", source, evidence, "--json")
+        self.assertEqual(unknown.returncode, 0, unknown.stderr)
+        self.assertEqual(json.loads(unknown.stdout)["status"], "no_coverage")
+        evidence.write_text(template.stdout + lines[1] + "\n", encoding="utf-8")
+        invalid = self.cli("check-data", source, evidence, "--json")
+        self.assertEqual(invalid.returncode, 2, invalid.stderr)
+        self.assertEqual(json.loads(invalid.stdout)["error"]["code"], "invalid_csv")
+
+    def test_keyed_csv_diff_keeps_source_lines_and_isolates_ambiguous_keys(self):
+        old, new = self.root / "old.csv", self.root / "new.csv"
+        old.write_text(
+            'group,id,score,weight\nx,01,0.3,100000000000000000000000000001\n'
+            'x,1,3,3\nx,"a\nb",1,2\nx,repeat,1,2\nx,repeat,2,3\n'
+            'x,removed,4,5\nx,,6,7\nx,blank,,2\n', encoding="utf-8-sig")
+        new.write_text(
+            'id,weight,score,group\n1,3,3,x\n01,100000000000000000000000000002,0.4,x\n'
+            '"a\nb",2,2,x\nnew,8,9,x\nblank,typo,5,x\n', encoding="utf-8")
+        args = ("compare-csv", old, new, "--key", "group", "--key", "id",
+                "--metric", "score", "--metric", "weight", "--tolerance", "score=0.1", "--json")
+        output = self.root / "report"
+        done = self.cli(*args, "-o", output)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        result = json.loads(done.stdout)
+        self.assertTrue(result["review_required"])
+        self.assertEqual(result["status"], "changes_found")
+        self.assertEqual(result["metrics"], {
+            "old_rows": 8, "new_rows": 5, "matched_keys": 4, "row_added": 1, "row_removed": 1,
+            "duplicate_key": 1, "missing_key": 1, "numeric_changed": 2, "value_added": 1,
+            "value_removed": 0, "unreadable_metric": 1, "both_missing": 0, "within_tolerance": 1,
+            "equal": 3, "numeric_compared": 6,
+        })
+        findings = {(entry["kind"], entry["key"]["id"]): entry for entry in result["findings"]}
+        self.assertEqual(findings["duplicate_key", "repeat"]["old_lines"], [6, 7])
+        self.assertEqual(findings["numeric_changed", "a\nb"]["old_lines"], [4])
+        self.assertEqual(findings["numeric_changed", "01"]["new_lines"], [3])
+        self.assertEqual(findings["numeric_changed", "01"]["delta"], "1")
+        self.assertEqual(result, json.loads((output / "findings.json").read_text(encoding="utf-8")))
+        self.assertIn("旧文件行号 6, 7", (output / "index.html").read_text(encoding="utf-8"))
+        capped = json.loads(self.cli(*args, "--limit", "2").stdout)
+        self.assertEqual(capped["metrics"], result["metrics"])
+        self.assertEqual(capped["findings_total"], 8)
+        self.assertEqual(capped["findings_omitted"], 6)
+
+    def test_keyed_csv_diff_distinguishes_reordering_errors_and_no_coverage(self):
+        old, new = self.root / "old.csv", self.root / "new.csv"
+        old.write_text("id,value\na,1\nb,2\n", encoding="utf-8")
+        new.write_text("value,id\n2.0,b\n1.0,a\n", encoding="utf-8")
+        args = ("compare-csv", old, new, "--key", "id", "--metric", "value", "--json")
+        clean = json.loads(self.cli(*args).stdout)
+        self.assertEqual((clean["status"], clean["review_required"]), ("no_changes_in_scope", False))
+        new.write_text("id,value\n", encoding="utf-8")
+        removed = json.loads(self.cli(*args).stdout)
+        self.assertEqual(removed["metrics"]["row_removed"], 2)
+        self.assertTrue(removed["review_required"])
+        self.assertEqual(json.loads(self.cli(*args, "--tolerance", "value=-0.1").stdout)["error"]["code"],
+                         "invalid_config")
+        new.write_text("id,missing\na,1\n", encoding="utf-8")
+        invalid = self.cli(*args)
+        self.assertEqual(invalid.returncode, 2)
+        self.assertEqual(json.loads(invalid.stdout)["error"]["code"], "missing_columns")
+        old.write_text("id,value\na,\n", encoding="utf-8")
+        new.write_text("id,value\na,\n", encoding="utf-8")
+        uncovered = json.loads(self.cli(*args).stdout)
+        self.assertEqual((uncovered["status"], uncovered["review_required"]), ("no_coverage", True))
+
     @unittest.skipUnless(importlib.util.find_spec("mcp"), "install the MCP extra")
     def test_mcp_stdio_compare_and_root(self):
         from jsonschema import Draft202012Validator
@@ -97,27 +193,57 @@ class InstalledCLI(unittest.TestCase):
             shutil.copyfile(DEMO / "author.pdf", self.root / "author.pdf")
             shutil.copyfile(DEMO / "proof.pdf", self.root / "proof.pdf")
             blank_pdf(self.root / "blank.pdf")
-            config = StdioServerParameters(command=sys.executable, args=["-m", "paperproof.mcp_server", "--root", str(self.root)])
+            config = StdioServerParameters(command=sys.executable, cwd=self.root,
+                                           args=["-m", "paperproof.mcp_server", "--root", str(self.root)])
             async with stdio_client(config) as (read, write), ClientSession(read, write) as session:
                 await session.initialize()
                 tools = (await session.list_tools()).tools
-                self.assertEqual([tool.name for tool in tools], ["compare_pdfs"])
-                self.assertTrue(tools[0].annotations.readOnlyHint)
+                self.assertEqual({tool.name for tool in tools}, {"compare_pdfs", "check_pdf_data", "compare_csv"})
+                self.assertTrue(all(tool.annotations.readOnlyHint for tool in tools))
                 actual = await session.call_tool("compare_pdfs", {"author_pdf": "author.pdf", "proof_pdf": "proof.pdf"})
                 uncovered = await session.call_tool("compare_pdfs", {"author_pdf": "blank.pdf", "proof_pdf": "blank.pdf"})
                 outside = await session.call_tool("compare_pdfs", {"author_pdf": str(DEMO / "author.pdf"), "proof_pdf": "proof.pdf"})
                 missing = await session.call_tool("compare_pdfs", {"author_pdf": "missing.pdf", "proof_pdf": "proof.pdf"})
+                evidence = self.root / "results.csv"
+                evidence.write_text("table,row,column,value\nS1,East,Rate,0.00120\n", encoding="utf-8")
+                data_args = {"paper_pdf": "proof.pdf", "evidence_csv": "results.csv"}
+                data = await session.call_tool("check_pdf_data", data_args)
+                data_outside = await session.call_tool("check_pdf_data", {**data_args, "evidence_csv": "../results.csv"})
+                revised = self.root / "revised.csv"
+                revised.write_text("table,row,column,value\nS1,East,Rate,0.00121\nS1,West,Rate,0.00119\n",
+                                   encoding="utf-8")
+                csv_args = {"old_csv": "results.csv", "new_csv": "revised.csv", "key_columns": ["table", "row", "column"],
+                            "metric_columns": ["value"], "tolerances": {"value": "0.00001"}, "limit": 5}
+                csv_diff = await session.call_tool("compare_csv", csv_args)
+                csv_outside = await session.call_tool("compare_csv", {**csv_args, "old_csv": "../results.csv"})
             self.assertFalse(actual.isError, actual.content)
             self.assertFalse(uncovered.isError, uncovered.content)
             self.assertTrue(outside.isError)
             self.assertTrue(missing.isError)
             self.assertIn("outside_root", outside.content[0].text)
             self.assertIn("input_not_found", missing.content[0].text)
+            self.assertTrue(data_outside.isError)
+            self.assertFalse(data.isError, data.content)
             for item in (actual, uncovered):
                 Draft202012Validator(schema).validate(item.structuredContent)
             expected = json.loads(self.cli("--json", "author.pdf", "proof.pdf").stdout)
             self.assertEqual(actual.structuredContent, expected)
             self.assertEqual(uncovered.structuredContent["status"], "no_coverage")
-            self.assertEqual({file.name for file in self.root.iterdir()}, {"author.pdf", "proof.pdf", "blank.pdf"})
+            data_schema = json.loads(self.cli("check-data", "--schema").stdout)
+            Draft202012Validator(data_schema).validate(data.structuredContent)
+            actual_data = self.cli("check-data", "proof.pdf", "results.csv", "--json")
+            self.assertEqual(data.structuredContent, json.loads(actual_data.stdout))
+            self.assertFalse(csv_diff.isError, csv_diff.content)
+            self.assertTrue(csv_outside.isError)
+            self.assertIn("outside_root", csv_outside.content[0].text)
+            csv_schema = json.loads(self.cli("compare-csv", "--schema").stdout)
+            Draft202012Validator.check_schema(csv_schema)
+            Draft202012Validator(csv_schema).validate(csv_diff.structuredContent)
+            cli_csv = self.cli("compare-csv", "results.csv", "revised.csv", "--key", "table", "--key", "row", "--key", "column",
+                               "--metric", "value", "--tolerance", "value=0.00001", "--limit", "5", "--json")
+            self.assertEqual(csv_diff.structuredContent, json.loads(cli_csv.stdout))
+            self.assertEqual(csv_diff.structuredContent["metrics"]["within_tolerance"], 1)
+            self.assertEqual({file.name for file in self.root.iterdir()},
+                             {"author.pdf", "proof.pdf", "blank.pdf", "results.csv", "revised.csv"})
 
         asyncio.run(asyncio.wait_for(exchange(), timeout=30))

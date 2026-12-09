@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "paperproof-cli"
 dynamic = ["version"]
-description = "Offline, cell-by-cell PDF proof comparison for scientific tables"
+description = "Offline comparison for PDF proof tables and keyed CSV data"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE", "LICENSE-BITSTREAM-VERA", "LICENSE-PDF-DIFF", "THIRD_PARTY_NOTICES.md"]
@@ -32,4 +32,4 @@ where = ["src"]
 namespaces = false
 
 [tool.setuptools.package-data]
-paperproof = ["report.css", "demo/*.pdf", "result.schema.json"]
+paperproof = ["report.css", "demo/*.pdf", "*.schema.json"]

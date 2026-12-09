@@ -1,0 +1,5 @@
+dataset,model,accuracy,latency_ms
+dev,baseline,0.812,23.0
+test,baseline,0.784,31.0
+test,legacy,0.732,42.0
+test,candidate,0.801,28.0

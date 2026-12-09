@@ -1,10 +1,10 @@
 # PaperProof
 
-**See what changed in a paper’s tables, and exactly where.**
+**Find what changed in a paper or dataset, down to the page or row.**
 
-PaperProof checks numeric tables in an author draft and a publisher proof. It matches cells by table, row, and column, then highlights changes in numbers, units, and minus signs on both original PDF pages. The comparison runs locally and needs no model or API key.
+PaperProof compares scientific tables across PDF versions, checks a paper against a results CSV, and compares two CSV snapshots by primary key. It reports the source page or row for each finding. All comparisons run locally and need no model or API key.
 
-**English** · [简体中文](README.zh-CN.md) · [Quick start](#quick-start) · [AI and agents](#ai-and-agents) · [Benchmark](#benchmark) · [Releases](https://github.com/Aviatorxx/paperproof/releases)
+**English** · [简体中文](README.zh-CN.md) · [Quick start](#quick-start) · [CSV comparison](#compare-two-csv-snapshots) · [AI and agents](#ai-and-agents) · [Benchmark](#benchmark) · [Releases](https://github.com/Aviatorxx/paperproof/releases)
 
 ![PaperProof highlights a unit change, 18 mW to 18 MW, on page 1 of the draft and page 2 of the proof](docs/assets/proof-comparison.png)
 
@@ -15,7 +15,7 @@ PaperProof checks numeric tables in an author draft and a publisher proof. It ma
 Install the release wheel with [uv](https://docs.astral.sh/uv/getting-started/installation/) and run the bundled demo.
 
 ```bash
-uv tool install https://github.com/Aviatorxx/paperproof/releases/download/v0.2.0/paperproof_cli-0.2.0-py3-none-any.whl
+uv tool install https://github.com/Aviatorxx/paperproof/releases/download/v0.3.0/paperproof_cli-0.3.0-py3-none-any.whl
 paperproof --demo
 ```
 
@@ -34,17 +34,36 @@ From a source checkout, run `uv tool install .`. In a Python 3.11+ virtual envir
 
 </details>
 
+## Compare two CSV snapshots
+
+Use a single key such as `id`, or repeat `--key` for a composite key. Run the repository example from the checkout, or substitute your own files.
+
+```bash
+paperproof compare-csv examples/metrics-before.csv examples/metrics-after.csv \
+  --key dataset --key model --metric accuracy --metric latency_ms \
+  --tolerance accuracy=0.002 --tolerance latency_ms=0.1 -o proof-report/csv
+```
+
+Open `proof-report/csv/index.html` for added and removed rows, duplicate keys, and changed numeric values with original line numbers. The example reports one added row, one removed row, and two numeric changes. A latency change of 0.1 ms falls within the selected tolerance.
+
+The comparator uses exact decimal arithmetic and ignores row and column order. It flags each duplicate key with all of its source lines and excludes it from value comparison. [CLI and input format](docs/csv-comparison.md) · [Public data tests](benchmark/csv/RESULTS.md)
+
+## Check a PDF against its results
+
+Export table, row, and column labels with `paperproof data-template paper.pdf`. Fill in expected values from your analysis and run `paperproof check-data paper.pdf evidence.csv`. Add `-o` for an HTML report with highlighted PDF pages and CSV line numbers. [PDF-to-CSV guide](docs/data-check.md)
+
 ## AI and agents
 
 Shell-capable agents and scripts can read the JSON output.
 
 ```bash
 paperproof --json "author draft.pdf" "publisher proof.pdf"
+paperproof compare-csv old.csv new.csv --key id --metric score --json --limit 50
 ```
 
-Each finding includes the row and column, both values, both physical page numbers, and bounding boxes. `status` distinguishes changes, zero changes in compared cells, zero coverage, and execution errors. Check `review_required` and the per-table coverage when summarizing results. Use `paperproof --schema` for the result format.
+PDF findings include both physical page numbers and bounding boxes. Check `status`, `review_required`, and the coverage before summarizing. Use `paperproof --schema` or `paperproof compare-csv --schema` for the result formats.
 
-For a client with local MCP support, install `uv tool install '.[mcp]'` and add `paperproof-mcp --root /path/to/manuscripts`. Its read-only `compare_pdfs` tool returns the same evidence. [MCP and CLI setup](docs/agent.md) · [Copyable agent workflow](skills/paperproof/SKILL.md)
+For a client with local MCP support, install the `mcp` extra and configure `paperproof-mcp --root /path/to/input-files`. The read-only tools are `compare_pdfs`, `check_pdf_data`, and `compare_csv`. CSV results include `old_lines`, `new_lines`, and full counts even if the detailed findings are capped. [MCP and CLI setup](docs/agent.md) · [Copyable agent workflow](skills/paperproof/SKILL.md)
 
 ## Benchmark
 
@@ -52,6 +71,7 @@ For a client with local MCP support, install `uv tool install '.[mcp]'` and add 
 |---|---|
 | Four original arXiv version pairs, 53 manually examined cells | Located **14/14** verified numeric changes on both pages, with **0** incorrect numeric alerts in the examined cells. PDF_Diff also located all 14 changes. |
 | Six synthetic pairs with known edits | Located **12/12** changes covering numbers, units, and minus signs. |
+| Three public CSV datasets | A separate exact-arithmetic check agreed with all reported findings for NASA GISTEMP, OWID Energy, and Johns Hopkins CSSE. The CSSE files also exposed **11** collisions under a deliberately coarse country key. [CSV test details](benchmark/csv/RESULTS.md) |
 
 The arXiv sample also covers a three-page continued table. The fully unruled comparison used a separate control derived from the LiveBench PDFs. These are measured results on the listed samples. [Method and results](benchmark/real/RESULTS.md) · [Recorded audit](benchmark/real/audit.json)
 
@@ -65,6 +85,6 @@ Check the report’s coverage before relying on an empty result. Scans, ambiguou
 
 ## Contribute a case
 
-A useful test case has two shareable PDFs, a table and cell label, both page numbers, and the expected change. For a manuscript you cannot share, a small synthetic example with the same layout is enough. [Existing synthetic cases](benchmark/fixtures/ground_truth.json)
+A useful test case includes two shareable files, the expected change, and its page or line number. For CSVs, include the key and metric columns. A small synthetic example is enough if the originals are private. [Existing PDF cases](benchmark/fixtures/ground_truth.json)
 
 PaperProof is distributed under the [MIT License](LICENSE). [Third-party notices](THIRD_PARTY_NOTICES.md)
