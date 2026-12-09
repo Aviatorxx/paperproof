@@ -15,7 +15,7 @@ PaperProof checks that a number agrees across a paper's abstract, body, figure c
 Install the release wheel with [uv](https://docs.astral.sh/uv/getting-started/installation/) and run the bundled demo.
 
 ```bash
-uv tool install https://github.com/Aviatorxx/paperproof/releases/download/v0.6.0/paperproof_cli-0.6.0-py3-none-any.whl
+uv tool install https://github.com/Aviatorxx/paperproof/releases/download/v0.7.0/paperproof_cli-0.7.0-py3-none-any.whl
 paperproof --demo
 ```
 
@@ -43,7 +43,7 @@ paperproof discover-links paper.pdf -o proof-report/links
 paperproof check-candidates paper.pdf paperproof-selection.json -o proof-report/confirmed
 ```
 
-Run the second command with the downloaded file. It checks the confirmed pairs for differences in values and available unit, denominator, and improvement evidence. Candidate links with competing interpretations stay marked for review. [Discovery and review guide](docs/discovery.md) · [Public paper audit](benchmark/discovery/RESULTS.md)
+Run the second command with the downloaded file. It checks the confirmed pairs for differences in values and available unit, denominator, and improvement evidence. The report groups ambiguous model variants and pretraining settings for you to select. It also proposes matching sample counts across tables and explicitly ordered relative gains in prose and tables. [Discovery and review guide](docs/discovery.md) · [Public paper audit](benchmark/discovery/RESULTS.md)
 
 ## Recompute statistical claims
 
@@ -87,7 +87,7 @@ paperproof discover-links paper.pdf --json
 
 PDF findings include both physical page numbers and bounding boxes. Check `status`, `review_required`, and the coverage before summarizing. Use `paperproof --schema` or `paperproof compare-csv --schema` for the result formats.
 
-For a client with local MCP support, install the `mcp` extra and configure `paperproof-mcp --root /path/to/input-files`. Use `discover_links` to present candidates, then `check_candidates` with the IDs the user approved. The server also exposes the PDF, CSV and statistical checks. [MCP and CLI setup](docs/agent.md) · [Copyable agent workflow](skills/paperproof/SKILL.md)
+For a client with local MCP support, install the `mcp` extra and configure `paperproof-mcp --root /path/to/input-files`. Use `discover_links` to present candidates and scope options, then `check_candidates` with the IDs the user approved. The server also exposes the PDF, CSV and statistical checks. [MCP and CLI setup](docs/agent.md) · [Copyable agent workflow](skills/paperproof/SKILL.md)
 
 ## Benchmark
 
@@ -98,7 +98,7 @@ For a client with local MCP support, install the `mcp` extra and configure `pape
 | Three public CSV datasets | A separate exact-arithmetic check agreed with all reported findings for NASA GISTEMP, OWID Energy, and Johns Hopkins CSSE. The CSSE files also exposed **11** collisions under a deliberately coarse country key. [CSV test details](benchmark/csv/RESULTS.md) |
 | Four public PDF and data cases, 117 statistical claims | Verified original PDF locations and independently checked recomputations. The sample includes 95 matches, 18 input discrepancies, four unchecked values, and three additional controlled errors that were all detected. [Statistical benchmark](benchmark/stats/RESULTS.md) |
 | Four public papers, nine confirmed cross-section pairs | Verified both original locations for all nine consistent pairs. Three intentional mislinks were detected and two review cases stayed unresolved. [Consistency benchmark](benchmark/consistency/RESULTS.md) |
-| Automatic discovery across five public papers | Recovered **7/9** earlier reference pairs. In **27** reviewed candidates, 16 described the same point value, 10 linked different scopes and stayed flagged, and one used a bound. [Discovery audit](benchmark/discovery/RESULTS.md) |
+| Automatic discovery on public papers | Recovered **9/9** reference pairs on five regression papers, including one selectable scope option. Both v0.6.0 and v0.7.0 missed **12/12** annotated links on four separate blind papers. [Discovery audit](benchmark/discovery/RESULTS.md) |
 
 The arXiv sample also covers a three-page continued table. The fully unruled comparison used a separate control derived from the LiveBench PDFs. These are measured results on the listed samples. [Method and results](benchmark/real/RESULTS.md) · [Recorded audit](benchmark/real/audit.json)
 

@@ -1,0 +1,227 @@
+{
+  "efficientnet": {
+    "same_claim": [
+      "086faf9aa18b6000d7d7",
+      "4c33b03dfcf9869d8341",
+      "710cd8531c39618a9dba",
+      "88ab0812fe29e1dd139b",
+      "8acea2cd2c30fdc7651b",
+      "b0a99f6269426bf77478",
+      "ce31f5cec72de91ff08a",
+      "d6e54e8adbec931e33c4",
+      "ed9110d6209c78a175a4"
+    ],
+    "wrong_scope": [],
+    "unresolved": [],
+    "flagged": [
+      "086faf9aa18b6000d7d7",
+      "4c33b03dfcf9869d8341",
+      "88ab0812fe29e1dd139b",
+      "ce31f5cec72de91ff08a",
+      "d6e54e8adbec931e33c4",
+      "ed9110d6209c78a175a4"
+    ],
+    "scope_groups": {}
+  },
+  "efficientnetv2": {
+    "same_claim": [
+      "3dd3123e634ff298d232"
+    ],
+    "wrong_scope": [],
+    "unresolved": [],
+    "flagged": [],
+    "scope_groups": {
+      "86388888c710fa53140d": {
+        "same_claim": [
+          "7788e6b6aa8ca4699a48"
+        ],
+        "other_scope": [
+          "3c57a981891ffb8e4671",
+          "910e25ab765622c1adf7",
+          "b111c6f43d289d66043b"
+        ]
+      },
+      "8eeca13ee1b2d8bb4a2e": {
+        "same_claim": [
+          "1f0d08594bd7bdf002b4"
+        ],
+        "other_scope": [
+          "0f100e8d80290fa707f5",
+          "2c2ebff94c0477a8cfa2",
+          "48903476af5c5b2b2eea",
+          "4e558e72d61232b75098",
+          "b459fd4755c85a065fdd",
+          "f65d497f3e971418d63f"
+        ]
+      },
+      "0e890fb8038765b5c7f8": {
+        "same_claim": [
+          "6b8574febf44749db291"
+        ],
+        "other_scope": [
+          "19f6af39ecc75da4012c",
+          "21be9e9259878f4fdf6b",
+          "fc7ad7540a91c7ef03c4"
+        ]
+      },
+      "c5c4260eebc69a474601": {
+        "same_claim": [
+          "d1ded165b544266525b7"
+        ],
+        "other_scope": [
+          "efd323f3eefea3768922"
+        ]
+      }
+    }
+  },
+  "aacl-227": {
+    "same_claim": [
+      "01353e728da07589f0b0",
+      "177a13b07fd8df02a0b7",
+      "187eacee1ab651133f74",
+      "194ed5de506f2404240d",
+      "19d0bb2bbf378b7bcae7",
+      "1ba60a0312d3565c9e93",
+      "21c4e4fbfa922c9762db",
+      "23e93d034e379a385f9b",
+      "2739cdda597245390163",
+      "2913e67e743a53251a47",
+      "2fbf7637e3b56d340804",
+      "3a40dec6dedb4a7c888e",
+      "3c51e29449e6cc37f4a7",
+      "3f6d8f263147f00aa4cf",
+      "4a91c6e485a911aa1d9d",
+      "4f596c425bc9b276771b",
+      "56486e93ecc4e1b79843",
+      "5916e973f8dcf3c2eee1",
+      "59e7eaafc9a74a0c2b28",
+      "5c0b09da76bdb3bb71ba",
+      "698e5a3e4ae974cd7253",
+      "6a937c9b72f0cb146a89",
+      "70de25645465d0815f4c",
+      "7979bfbd82fb362da5a3",
+      "7e9479327c0322eb49b5",
+      "83131cc4fc254c89de66",
+      "8664ce49ebef30468a92",
+      "8f94ce7ed4346c866816",
+      "91f733ac6e4828b07883",
+      "943d14c6ac4c9cab2d25",
+      "9ecd3eafdcdfb6e1aad2",
+      "9ef812e29c89f68ec4b9",
+      "a052759d7ce52fd3fe65",
+      "a3ade8c31ec631aea895",
+      "a50debd1e5b35bcbd2c9",
+      "a790355723a7183c51f3",
+      "ac176d75cab1e621946f",
+      "acfb0b96dda7c6ba0e35",
+      "b4593216832a781981f0",
+      "bbef240cb6dcd297562e",
+      "bc596f42d13e2eaa2f9e",
+      "bcd847ec98da12809666",
+      "bd8985798ca5d27934d4",
+      "d2313a4acf07e18c3646",
+      "d311d95d8df58de5bb8d",
+      "d93308043a5b7632b331",
+      "e65896fce0e52a9e0908",
+      "eadd3af8ee94270ccdc2",
+      "ee8622f9ec6ce0738f13",
+      "f8cadddd8caefa4c1e65",
+      "ffa1806b75977d5b5a5b"
+    ],
+    "wrong_scope": [],
+    "unresolved": [],
+    "flagged": [
+      "01353e728da07589f0b0",
+      "177a13b07fd8df02a0b7",
+      "187eacee1ab651133f74",
+      "194ed5de506f2404240d",
+      "19d0bb2bbf378b7bcae7",
+      "1ba60a0312d3565c9e93",
+      "21c4e4fbfa922c9762db",
+      "23e93d034e379a385f9b",
+      "2739cdda597245390163",
+      "2913e67e743a53251a47",
+      "2fbf7637e3b56d340804",
+      "3a40dec6dedb4a7c888e",
+      "3c51e29449e6cc37f4a7",
+      "3f6d8f263147f00aa4cf",
+      "4a91c6e485a911aa1d9d",
+      "4f596c425bc9b276771b",
+      "56486e93ecc4e1b79843",
+      "5916e973f8dcf3c2eee1",
+      "59e7eaafc9a74a0c2b28",
+      "5c0b09da76bdb3bb71ba",
+      "698e5a3e4ae974cd7253",
+      "6a937c9b72f0cb146a89",
+      "70de25645465d0815f4c",
+      "7979bfbd82fb362da5a3",
+      "7e9479327c0322eb49b5",
+      "83131cc4fc254c89de66",
+      "8664ce49ebef30468a92",
+      "8f94ce7ed4346c866816",
+      "91f733ac6e4828b07883",
+      "943d14c6ac4c9cab2d25",
+      "9ecd3eafdcdfb6e1aad2",
+      "9ef812e29c89f68ec4b9",
+      "a052759d7ce52fd3fe65",
+      "a3ade8c31ec631aea895",
+      "a50debd1e5b35bcbd2c9",
+      "a790355723a7183c51f3",
+      "ac176d75cab1e621946f",
+      "acfb0b96dda7c6ba0e35",
+      "b4593216832a781981f0",
+      "bbef240cb6dcd297562e",
+      "bc596f42d13e2eaa2f9e",
+      "bcd847ec98da12809666",
+      "bd8985798ca5d27934d4",
+      "d2313a4acf07e18c3646",
+      "d311d95d8df58de5bb8d",
+      "d93308043a5b7632b331",
+      "e65896fce0e52a9e0908",
+      "eadd3af8ee94270ccdc2",
+      "ee8622f9ec6ce0738f13",
+      "f8cadddd8caefa4c1e65",
+      "ffa1806b75977d5b5a5b"
+    ],
+    "scope_groups": {}
+  },
+  "braid-journal": {
+    "same_claim": [
+      "0c1bd1dc40a0bc6e1512",
+      "14cfa3b29ec0f98b0f4c",
+      "214c0b45443507a1ecfb",
+      "4001f15950ec6af36e16",
+      "431ddc17d4c665f8d69c",
+      "460d9af4706b4a6acb14",
+      "50a9b4297749fc6bc544",
+      "50dea8062c876bc87379",
+      "54348244d00cb11bd57c",
+      "5693f2b1a6f6f1e38d6a",
+      "5847d7c3018dea811aa9",
+      "5e6055fc1199c4b4cef6",
+      "86a33bc952682fda0ae6",
+      "891fcf4d385a3b243eb9",
+      "894c7630564f3543c798",
+      "8bf1ef2438481234eade",
+      "9a2e7c91803cbd5b1dd6",
+      "b746abac39a96b7507b7",
+      "e985dd246c1d317d74e2",
+      "ef4e7c6d826a2388efe6"
+    ],
+    "wrong_scope": [],
+    "unresolved": [],
+    "flagged": [],
+    "scope_groups": {}
+  },
+  "livebench-v1": {
+    "same_claim": [],
+    "wrong_scope": [],
+    "unresolved": [
+      "a3d7fff69def107c1522"
+    ],
+    "flagged": [
+      "a3d7fff69def107c1522"
+    ],
+    "scope_groups": {}
+  }
+}

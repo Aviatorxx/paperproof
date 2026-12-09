@@ -15,7 +15,7 @@ PaperProof 可以核对摘要、正文、图注和表格中引用的同一个数
 用 [uv](https://docs.astral.sh/uv/getting-started/installation/) 安装发布包并运行内置样例。
 
 ```bash
-uv tool install https://github.com/Aviatorxx/paperproof/releases/download/v0.6.0/paperproof_cli-0.6.0-py3-none-any.whl
+uv tool install https://github.com/Aviatorxx/paperproof/releases/download/v0.7.0/paperproof_cli-0.7.0-py3-none-any.whl
 paperproof --demo
 ```
 
@@ -43,7 +43,7 @@ paperproof discover-links 论文.pdf -o proof-report/links
 paperproof check-candidates 论文.pdf paperproof-selection.json -o proof-report/confirmed
 ```
 
-第二条命令使用报告下载的确认文件，核对数值、单位及可定位的分母与提升口径。范围不清或有竞争项的候选留给人工确认。 [操作说明](docs/discovery.md) · [公开论文漏报与误报实测](benchmark/discovery/RESULTS.md)
+第二条命令使用报告下载的确认文件，核对数值、单位及可定位的分母与提升口径。报告会把含糊的模型变体和预训练设置分组，供你选择。也会尝试关联不同表的样本数，以及正文中按明确顺序列出的相对提升。 [操作说明](docs/discovery.md) · [公开论文漏报与误报实测](benchmark/discovery/RESULTS.md)
 
 ## 核对统计口径
 
@@ -87,7 +87,7 @@ paperproof discover-links 论文.pdf --json
 
 PDF 结果包含两侧物理页码和框选坐标。总结时一起查看 `status`、`review_required` 和覆盖范围。运行 `paperproof --schema` 或 `paperproof compare-csv --schema` 可查看输出格式。
 
-支持本地 MCP 的客户端可安装 `mcp` 扩展，并配置 `paperproof-mcp --root /输入文件目录`。用 `discover_links` 展示候选，再把用户确认的 ID 交给 `check_candidates`。服务器也提供原有的 PDF、CSV 和统计核对工具。 [接入说明](docs/agent.md) · [可复制的 Agent 工作流](skills/paperproof/SKILL.md)
+支持本地 MCP 的客户端可安装 `mcp` 扩展，并配置 `paperproof-mcp --root /输入文件目录`。用 `discover_links` 展示候选和范围选项，再把用户确认的 ID 交给 `check_candidates`。服务器也提供原有的 PDF、CSV 和统计核对工具。 [接入说明](docs/agent.md) · [可复制的 Agent 工作流](skills/paperproof/SKILL.md)
 
 ## 实测结果
 
@@ -98,7 +98,7 @@ PDF 结果包含两侧物理页码和框选坐标。总结时一起查看 `statu
 | 三套公开 CSV 数据 | 独立的精确算术核验与 NASA GISTEMP、OWID Energy 和约翰斯·霍普金斯大学 CSSE 数据上的逐项输出一致。对 CSSE 另用较粗的国家字段作主键，共识别出 **11** 个冲突键。 [实测细节](benchmark/csv/RESULTS.md) |
 | 四组公开 PDF 和源数据，117 项统计声明 | 独立核对了复算值和原页定位。95 项一致，18 项与输入值存在差异，4 项待核对。额外设置的三个错误对照全部检出。 [统计口径实测](benchmark/stats/RESULTS.md) |
 | 四篇公开论文，九组已确认的跨章节关联 | 九组均一致，全部定位到两处原文。三个故意错配检出，两个不明确的关联留待人工确认。 [内部一致性实测](benchmark/consistency/RESULTS.md) |
-| 五篇公开论文，自动寻找关联 | 找回九组人工参考关联中的 **7 组**。逐项核对 27 组自动候选，16 组对应同一点值，10 组错配均标为待核对，另 1 组是上限。 [自动关联实测](benchmark/discovery/RESULTS.md) |
+| 公开论文自动关联 | 五篇原样例找回 **9/9** 组人工参考关联，其中 1 组在待确认选项中。另取四篇论文盲测，新旧版均漏掉 **12/12** 组标注关联。 [自动关联实测](benchmark/discovery/RESULTS.md) |
 
 真实样例还覆盖了一张连续三页的续表。完全无横线的对照另用 LiveBench 的 PDF 制作，单独计分。以上是对列出样例的实测。 [方法与完整结果](benchmark/real/RESULTS.md) · [核查记录](benchmark/real/audit.json)
 
