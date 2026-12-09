@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PaperProof PDF consistency result v1",
+  "type": "object",
+  "required": ["schema_version", "mode", "tool_version", "status"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "mode": {"const": "pdf_consistency"},
+    "tool_version": {"type": "string"},
+    "status": {"enum": ["matches_in_scope", "mismatches_found", "partial_coverage", "no_coverage", "error"]},
+    "pdf_file": {"type": "string"}, "links_file": {"type": "string"}, "review_required": {"type": "boolean"},
+    "warnings": {"type": "array", "items": {"type": "string"}},
+    "metrics": {
+      "type": "object", "required": ["requested", "matched", "mismatched", "unchecked"],
+      "additionalProperties": {"type": "integer", "minimum": 0}
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["id", "confirmed", "left", "right", "status", "comparisons", "tolerance"],
+        "properties": {
+          "id": {"type": "string"}, "confirmed": {"type": "boolean"}, "tolerance": {"type": "string"},
+          "left": {"$ref": "#/$defs/mention"}, "right": {"$ref": "#/$defs/mention"},
+          "status": {"$ref": "#/$defs/status"},
+          "comparisons": {
+            "type": "array", "minItems": 1,
+            "items": {
+              "type": "object", "required": ["dimension", "status", "reason"],
+              "properties": {
+                "dimension": {"enum": ["value", "unit", "denominator", "basis"]},
+                "status": {"$ref": "#/$defs/status"}, "reason": {"type": "string"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "type": "object", "required": ["code", "message"],
+      "properties": {"code": {"type": "string"}, "message": {"type": "string"}}
+    }
+  },
+  "if": {"properties": {"status": {"const": "error"}}},
+  "then": {"required": ["error"]},
+  "else": {"required": ["pdf_file", "links_file", "checks", "metrics", "warnings", "review_required"]},
+  "$defs": {
+    "status": {"enum": ["match", "mismatch", "needs_review"]},
+    "location": {
+      "type": "object", "required": ["page", "bbox", "text"],
+      "properties": {
+        "page": {"type": "integer", "minimum": 1},
+        "bbox": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}},
+        "text": {"type": "string"}
+      }
+    },
+    "evidence": {
+      "oneOf": [
+        {"type": "null"},
+        {
+          "allOf": [{"$ref": "#/$defs/location"}],
+          "properties": {"value": {"type": "string"}, "unit": {"type": "string"}, "context": {"type": "string"},
+                         "unit_location": {"$ref": "#/$defs/location"}}
+        }
+      ]
+    },
+    "mention": {
+      "type": "object", "required": ["role", "value", "value_issue"],
+      "properties": {
+        "role": {"enum": ["abstract", "body", "figure_caption", "table"]},
+        "value": {"$ref": "#/$defs/evidence"}, "value_issue": {"type": "string"},
+        "denominator": {"$ref": "#/$defs/evidence"}, "denominator_issue": {"type": "string"},
+        "basis": {"$ref": "#/$defs/evidence"}, "basis_issue": {"type": "string"}
+      }
+    }
+  }
+}

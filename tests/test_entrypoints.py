@@ -19,17 +19,70 @@ def blank_pdf(path):
     objects = (b"<< /Type /Catalog /Pages 2 0 R >>",
                b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
                b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 500] /Resources << >> >>")
+    write_pdf(path, objects)
+
+
+def write_pdf(path, objects):
     document = bytearray(b"%PDF-1.4\n")
     offsets = []
     for number, body in enumerate(objects, start=1):
         offsets.append(len(document))
         document.extend(f"{number} 0 obj\n".encode() + body + b"\nendobj\n")
     xref = len(document)
-    document.extend(b"xref\n0 4\n0000000000 65535 f \n")
+    document.extend(f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode())
     for offset in offsets:
         document.extend(f"{offset:010d} 00000 n \n".encode())
-    document.extend(f"trailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode())
+    document.extend(f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode())
     path.write_bytes(document)
+
+
+def claims_fixture(path):
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [4 0 R 6 0 R] /Count 2 >>",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    for page in (
+        ["Abstract", "Accuracy was 66% on the test set.", "Power was 18 mW at steady state.",
+         "Sample included 100 cases before exclusion.", "Absolute improvement was 6% over baseline.",
+         "Ambiguous score was 66% on the test."],
+        ["Figure 1 caption", "Accuracy was 65% on the test set.", "Power was 18 MW at steady state.",
+         "Sample included 90 cases before exclusion.", "Relative improvement was 6% over baseline.",
+         "Ambiguous score was 65% on the test.", "Ambiguous score was 66% on the test.",
+         "Accuracy was about 65% on a second set."],
+    ):
+        content_number = len(objects) + 2
+        objects.append(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 500] /Contents {content_number} 0 R "
+                       "/Resources << /Font << /F1 3 0 R >> >> >>".encode())
+        stream = "\n".join(["BT /F1 12 Tf 16 TL 36 460 Td", *[f"({line}) Tj T*" for line in page], "ET"]).encode()
+        objects.append(f"<< /Length {len(stream)} >>\nstream\n".encode() + stream + b"\nendstream")
+    write_pdf(path, objects)
+
+
+def claim_pairs():
+    def at(page, before, after):
+        return {"page": page, "before": before, "after": after}
+
+    def side(page, before, after, **details):
+        return {"role": "abstract" if page == 1 else "figure_caption", "target": at(page, before, after), **details}
+
+    accuracy_a = side(1, "Accuracy was", "on the test set")
+    accuracy_b = side(2, "Accuracy was", "on the test set")
+    return [
+        {"id": "numeric", "confirmed": True, "left": accuracy_a, "right": accuracy_b},
+        {"id": "unit", "confirmed": True, "left": side(1, "Power was", "at steady state"),
+         "right": side(2, "Power was", "at steady state")},
+        {"id": "denominator", "confirmed": True, "compare": ["value", "denominator"],
+         "left": {**accuracy_a, "denominator": at(1, "Sample included", "cases")},
+         "right": {**accuracy_b, "denominator": at(2, "Sample included", "cases")}},
+        {"id": "basis", "confirmed": True, "compare": ["value", "unit", "basis"],
+         "left": side(1, "Absolute improvement was", "over baseline", basis={"page": 1, "quote": "Absolute improvement"}),
+         "right": side(2, "Relative improvement was", "over baseline", basis={"page": 2, "quote": "Relative improvement"})},
+        {"id": "ambiguous", "confirmed": True, "left": accuracy_a,
+         "right": side(2, "Ambiguous score was", "on the test")},
+        {"id": "unconfirmed", "left": accuracy_a, "right": accuracy_b},
+        {"id": "approximate", "confirmed": True, "left": accuracy_a, "right": side(2, "Accuracy was about", "on a second set")},
+    ]
 
 
 class InstalledCLI(unittest.TestCase):
@@ -237,6 +290,34 @@ class InstalledCLI(unittest.TestCase):
         self.assertEqual(invalid.returncode, 2)
         self.assertEqual(json.loads(invalid.stdout)["error"]["code"], "invalid_rules")
 
+    def test_consistency_checks_each_dimension_and_withholds_ambiguous_results(self):
+        pdf, links = self.root / "claims #.pdf", self.root / "links.json"
+        claims_fixture(pdf)
+        links.write_text(json.dumps({"checks": claim_pairs()}), encoding="utf-8")
+        output = self.root / "report"
+        done = self.cli("check-consistency", pdf, links, "--json", "-o", output)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        result = json.loads(done.stdout)
+        self.assertEqual(result["metrics"], {"requested": 7, "matched": 0, "mismatched": 4, "unchecked": 3})
+        self.assertTrue(result["review_required"])
+        indexed = {pair["id"]: pair for pair in result["checks"]}
+        for dimension in ("unit", "denominator", "basis"):
+            states = {item["dimension"]: item["status"] for item in indexed[dimension]["comparisons"]}
+            self.assertEqual(states[dimension], "mismatch")
+            self.assertEqual(states["value"], "needs_review")
+        self.assertEqual(indexed["denominator"]["right"]["denominator"]["value"], "90")
+        self.assertEqual(indexed["basis"]["right"]["basis"]["value"], "relative_change")
+        self.assertEqual(indexed["ambiguous"]["right"]["value_issue"], "ambiguous_anchor")
+        self.assertEqual(indexed["unconfirmed"]["comparisons"][0]["reason"], "association_unconfirmed")
+        self.assertEqual(indexed["approximate"]["right"]["value_issue"], "qualified_value")
+        for name in ("numeric", "unit", "denominator", "basis", "unconfirmed"):
+            self.assertEqual([indexed[name][side]["value"]["page"] for side in ("left", "right")], [1, 2])
+        report = (output / "index.html").read_text(encoding="utf-8")
+        self.assertIn("claims%20%23.pdf#page=1", report)
+        self.assertIn("claims%20%23.pdf#page=2", report)
+        found = json.loads(self.cli("find-mentions", pdf, "Ambiguous score", "--page", "2", "--limit", "1", "--json").stdout)
+        self.assertEqual((found["matches_total"], found["matches_omitted"]), (2, 1))
+
     @unittest.skipUnless(importlib.util.find_spec("mcp"), "install the MCP extra")
     def test_mcp_stdio_compare_and_root(self):
         from jsonschema import Draft202012Validator
@@ -254,7 +335,8 @@ class InstalledCLI(unittest.TestCase):
             async with stdio_client(config) as (read, write), ClientSession(read, write) as session:
                 await session.initialize()
                 tools = (await session.list_tools()).tools
-                self.assertEqual({tool.name for tool in tools}, {"compare_pdfs", "check_pdf_data", "compare_csv", "check_stats"})
+                self.assertEqual({tool.name for tool in tools}, {"compare_pdfs", "check_pdf_data", "compare_csv", "check_stats",
+                                                                "find_mentions", "check_consistency"})
                 self.assertTrue(all(tool.annotations.readOnlyHint for tool in tools))
                 actual = await session.call_tool("compare_pdfs", {"author_pdf": "author.pdf", "proof_pdf": "proof.pdf"})
                 uncovered = await session.call_tool("compare_pdfs", {"author_pdf": "blank.pdf", "proof_pdf": "blank.pdf"})
@@ -277,6 +359,13 @@ class InstalledCLI(unittest.TestCase):
                 stats_args = {"paper_pdf": "proof.pdf", "data_csv": "stats-data.csv", "rules_json": "stats-rules.json"}
                 stats = await session.call_tool("check_stats", stats_args)
                 stats_outside = await session.call_tool("check_stats", {**stats_args, "rules_json": "../stats-rules.json"})
+                claims_fixture(self.root / "claims.pdf")
+                (self.root / "links.json").write_text(json.dumps({"checks": claim_pairs()}), encoding="utf-8")
+                linked_args = {"paper_pdf": "claims.pdf", "links_json": "links.json"}
+                linked = await session.call_tool("check_consistency", linked_args)
+                links_outside = await session.call_tool("check_consistency", {**linked_args, "links_json": "../links.json"})
+                found = await session.call_tool("find_mentions", {"paper_pdf": "claims.pdf", "phrase": "Ambiguous score",
+                                                                  "page": 2, "limit": 1})
             self.assertFalse(actual.isError, actual.content)
             self.assertFalse(uncovered.isError, uncovered.content)
             self.assertTrue(outside.isError)
@@ -315,8 +404,19 @@ class InstalledCLI(unittest.TestCase):
             Draft202012Validator(rules_schema).validate(json.loads((self.root / "stats-rules.json").read_text()))
             stats_cli = self.cli("check-stats", "proof.pdf", "stats-data.csv", "stats-rules.json", "--json")
             self.assertEqual(stats.structuredContent, json.loads(stats_cli.stdout))
+            self.assertFalse(linked.isError, linked.content)
+            self.assertTrue(links_outside.isError)
+            self.assertIn("outside_root", links_outside.content[0].text)
+            consistency_schema = json.loads(self.cli("check-consistency", "--schema").stdout)
+            Draft202012Validator(consistency_schema).validate(linked.structuredContent)
+            links_schema = json.loads(self.cli("check-consistency", "--links-schema").stdout)
+            Draft202012Validator(links_schema).validate(json.loads((self.root / "links.json").read_text()))
+            linked_cli = self.cli("check-consistency", "claims.pdf", "links.json", "--json")
+            self.assertEqual(linked.structuredContent, json.loads(linked_cli.stdout))
+            found_cli = self.cli("find-mentions", "claims.pdf", "Ambiguous score", "--page", "2", "--limit", "1", "--json")
+            self.assertEqual(found.structuredContent, json.loads(found_cli.stdout))
             self.assertEqual({file.name for file in self.root.iterdir()},
                              {"author.pdf", "proof.pdf", "blank.pdf", "results.csv", "revised.csv",
-                              "stats-data.csv", "stats-rules.json"})
+                              "stats-data.csv", "stats-rules.json", "claims.pdf", "links.json"})
 
         asyncio.run(asyncio.wait_for(exchange(), timeout=30))

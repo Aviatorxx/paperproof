@@ -2,9 +2,9 @@
 
 **Find what changed in a paper or dataset, down to the page or row.**
 
-PaperProof compares scientific tables across PDF versions, checks a paper against source data, and compares two CSV snapshots by primary key. It can also recompute percentages and changes from numerators, denominators, and baselines. All checks run locally and cite the original page or data line.
+PaperProof checks that a number agrees across a paper's abstract, body, figure captions, and tables. It also compares PDF versions and CSV snapshots, and recomputes percentages from source data. All checks run locally and cite the original page or data line.
 
-**English** · [简体中文](README.zh-CN.md) · [Quick start](#quick-start) · [Statistical claims](#recompute-statistical-claims) · [CSV comparison](#compare-two-csv-snapshots) · [AI and agents](#ai-and-agents) · [Releases](https://github.com/Aviatorxx/paperproof/releases)
+**English** · [简体中文](README.zh-CN.md) · [Quick start](#quick-start) · [Check within a paper](#check-consistency-within-a-paper) · [AI and agents](#ai-and-agents) · [Benchmarks](#benchmark) · [Releases](https://github.com/Aviatorxx/paperproof/releases)
 
 ![PaperProof highlights a unit change, 18 mW to 18 MW, on page 1 of the draft and page 2 of the proof](docs/assets/proof-comparison.png)
 
@@ -15,7 +15,7 @@ PaperProof compares scientific tables across PDF versions, checks a paper agains
 Install the release wheel with [uv](https://docs.astral.sh/uv/getting-started/installation/) and run the bundled demo.
 
 ```bash
-uv tool install https://github.com/Aviatorxx/paperproof/releases/download/v0.4.0/paperproof_cli-0.4.0-py3-none-any.whl
+uv tool install https://github.com/Aviatorxx/paperproof/releases/download/v0.5.0/paperproof_cli-0.5.0-py3-none-any.whl
 paperproof --demo
 ```
 
@@ -33,6 +33,17 @@ Open `proof-report/index.html` in your browser. Each finding has before and afte
 From a source checkout, run `uv tool install .`. In a Python 3.11+ virtual environment, you can also use `python -m pip install .` or pass the wheel path in place of `.`. Installation fetches Python dependencies. Comparisons and reports work offline.
 
 </details>
+
+## Check consistency within a paper
+
+Find candidate mentions, confirm which ones refer to the same result, then check the linked values. The report shows both original PDF locations for changes in the printed value, unit, denominator, or improvement basis. Ambiguous locations and unconfirmed links stay open for review.
+
+```bash
+paperproof find-mentions paper.pdf 'top-1 accuracy' --json
+paperproof check-consistency paper.pdf links.json -o proof-report/consistency
+```
+
+[Example link file and rules](docs/consistency.md) · [Public paper evaluation](benchmark/consistency/RESULTS.md)
 
 ## Recompute statistical claims
 
@@ -70,11 +81,12 @@ Shell-capable agents and scripts can read the JSON output.
 paperproof --json "author draft.pdf" "publisher proof.pdf"
 paperproof compare-csv old.csv new.csv --key id --metric score --json --limit 50
 paperproof check-stats paper.pdf results.csv rules.json --json
+paperproof check-consistency paper.pdf links.json --json
 ```
 
 PDF findings include both physical page numbers and bounding boxes. Check `status`, `review_required`, and the coverage before summarizing. Use `paperproof --schema` or `paperproof compare-csv --schema` for the result formats.
 
-For a client with local MCP support, install the `mcp` extra and configure `paperproof-mcp --root /path/to/input-files`. The read-only tools are `compare_pdfs`, `check_pdf_data`, `compare_csv`, and `check_stats`. [MCP and CLI setup](docs/agent.md) · [Copyable agent workflow](skills/paperproof/SKILL.md)
+For a client with local MCP support, install the `mcp` extra and configure `paperproof-mcp --root /path/to/input-files`. Use `find_mentions` and `check_consistency` to review a single paper. The server also exposes the PDF, CSV and statistical checks. [MCP and CLI setup](docs/agent.md) · [Copyable agent workflow](skills/paperproof/SKILL.md)
 
 ## Benchmark
 
@@ -84,6 +96,7 @@ For a client with local MCP support, install the `mcp` extra and configure `pape
 | Six synthetic pairs with known edits | Located **12/12** changes covering numbers, units, and minus signs. |
 | Three public CSV datasets | A separate exact-arithmetic check agreed with all reported findings for NASA GISTEMP, OWID Energy, and Johns Hopkins CSSE. The CSSE files also exposed **11** collisions under a deliberately coarse country key. [CSV test details](benchmark/csv/RESULTS.md) |
 | Four public PDF and data cases, 117 statistical claims | Verified original PDF locations and independently checked recomputations. The sample includes 95 matches, 18 input discrepancies, four unchecked values, and three additional controlled errors that were all detected. [Statistical benchmark](benchmark/stats/RESULTS.md) |
+| Four public papers, nine confirmed cross-section pairs | Verified both original locations for all nine consistent pairs. Three intentional mislinks were detected and two review cases stayed unresolved. [Consistency benchmark](benchmark/consistency/RESULTS.md) |
 
 The arXiv sample also covers a three-page continued table. The fully unruled comparison used a separate control derived from the LiveBench PDFs. These are measured results on the listed samples. [Method and results](benchmark/real/RESULTS.md) · [Recorded audit](benchmark/real/audit.json)
 

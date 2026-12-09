@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PaperProof linked PDF claims",
+  "type": "object",
+  "required": ["checks"],
+  "additionalProperties": false,
+  "properties": {
+    "checks": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["id", "left", "right"], "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "\\S"},
+          "confirmed": {"type": "boolean", "default": false},
+          "compare": {
+            "type": "array", "minItems": 1, "uniqueItems": true, "default": ["value", "unit"],
+            "items": {"enum": ["value", "unit", "denominator", "basis"]}
+          },
+          "tolerance": {"type": "string", "default": "0"},
+          "left": {"$ref": "#/$defs/mention"}, "right": {"$ref": "#/$defs/mention"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "page": {"type": "integer", "minimum": 1},
+    "text": {"type": "string", "pattern": "\\S", "maxLength": 300},
+    "box": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}},
+    "anchor": {
+      "type": "object", "required": ["page", "before", "after"], "additionalProperties": false,
+      "properties": {
+        "page": {"$ref": "#/$defs/page"}, "before": {"$ref": "#/$defs/text"},
+        "after": {"$ref": "#/$defs/text"}, "within": {"$ref": "#/$defs/box"}
+      }
+    },
+    "quote": {
+      "type": "object", "required": ["page", "quote"], "additionalProperties": false,
+      "properties": {
+        "page": {"$ref": "#/$defs/page"}, "quote": {"$ref": "#/$defs/text"},
+        "within": {"$ref": "#/$defs/box"}
+      }
+    },
+    "region": {
+      "type": "object", "required": ["page", "bbox"], "additionalProperties": false,
+      "properties": {
+        "page": {"$ref": "#/$defs/page"}, "bbox": {"$ref": "#/$defs/box"}, "label": {"$ref": "#/$defs/text"}
+      }
+    },
+    "table": {
+      "type": "object", "required": ["table", "row", "column"], "additionalProperties": false,
+      "properties": {
+        "table": {"$ref": "#/$defs/text"}, "row": {"$ref": "#/$defs/text"}, "column": {"$ref": "#/$defs/text"}
+      }
+    },
+    "locator": {
+      "oneOf": [{"$ref": "#/$defs/anchor"}, {"$ref": "#/$defs/region"}, {"$ref": "#/$defs/table"}]
+    },
+    "mention": {
+      "type": "object", "required": ["role", "target"], "additionalProperties": false,
+      "properties": {
+        "role": {"enum": ["abstract", "body", "figure_caption", "table"]},
+        "target": {"$ref": "#/$defs/locator"},
+        "display_unit": {"$ref": "#/$defs/text"},
+        "denominator": {"$ref": "#/$defs/locator"},
+        "basis": {"$ref": "#/$defs/quote"}
+      }
+    }
+  }
+}

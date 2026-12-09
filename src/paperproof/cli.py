@@ -195,8 +195,13 @@ def main(argv=None):
         from .stats_check import stats_cli
 
         return stats_cli(argv[1:])
+    if argv and argv[0] in {"check-consistency", "find-mentions"}:
+        from .consistency import consistency_cli
+
+        return consistency_cli(argv[0], argv[1:])
     parser = argparse.ArgumentParser(prog="paperproof", description=__doc__,
-                                     epilog="Other commands: compare-csv, check-stats, check-data, data-template. "
+                                     epilog="Other commands: check-consistency, find-mentions, compare-csv, "
+                                            "check-stats, check-data, data-template. "
                                             "Run paperproof COMMAND --help for details.")
     parser.add_argument("author_pdf", type=Path, nargs="?", help="author's draft PDF")
     parser.add_argument("proof_pdf", type=Path, nargs="?", help="revised or production proof PDF")
