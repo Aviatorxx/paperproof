@@ -19,26 +19,20 @@
     },
     "warnings": {"type": "array", "items": {"type": "string"}},
     "review_required": {"const": true},
-    "candidates": {
+    "candidates": {"type": "array", "items": {"$ref": "#/$defs/candidate"}},
+    "scope_groups_total": {"$ref": "#/$defs/count"},
+    "scope_options_total": {"$ref": "#/$defs/count"},
+    "scope_options_omitted": {"$ref": "#/$defs/count"},
+    "scope_groups": {
       "type": "array",
       "items": {
-        "type": "object", "required": ["id", "left", "right", "evidence", "compare", "status"],
+        "type": "object",
+        "required": ["id", "status", "options_total", "options"],
         "properties": {
           "id": {"type": "string", "pattern": "^[0-9a-f]{20}$"},
-          "left": {"$ref": "#/$defs/mention"},
-          "right": {"$ref": "#/$defs/mention"},
-          "status": {"enum": ["candidate", "needs_review"]},
-          "compare": {"type": "array", "items": {"enum": ["value", "unit", "denominator", "basis"]}},
-          "evidence": {
-            "type": "object", "required": ["metric", "shared_model", "model_family", "shared_dataset",
-                                          "shared_terms", "review_reasons"],
-            "properties": {
-              "metric": {"type": "string"}, "shared_model": {"type": "string"}, "model_family": {"type": "string"},
-              "shared_dataset": {"type": "string"},
-              "shared_terms": {"type": "array", "items": {"type": "string"}},
-              "review_reasons": {"type": "array", "items": {"type": "string"}}
-            }
-          }
+          "status": {"const": "needs_review"},
+          "options_total": {"type": "integer", "minimum": 1},
+          "options": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/candidate"}}
         }
       }
     },
@@ -50,15 +44,38 @@
   "if": {"properties": {"status": {"const": "error"}}},
   "then": {"required": ["error"]},
   "else": {"required": ["pdf_file", "pdf_sha256", "candidates", "candidates_total", "candidates_omitted",
+                         "scope_groups", "scope_groups_total", "scope_options_total", "scope_options_omitted",
                          "mentions_by_role", "warnings", "review_required"]},
   "$defs": {
     "count": {"type": "integer", "minimum": 0},
+    "candidate": {
+      "type": "object", "required": ["id", "left", "right", "evidence", "compare", "status"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[0-9a-f]{20}$"},
+        "left": {"$ref": "#/$defs/mention"},
+        "right": {"$ref": "#/$defs/mention"},
+        "status": {"enum": ["candidate", "needs_review"]},
+        "compare": {"type": "array", "items": {"enum": ["value", "unit", "denominator", "basis"]}},
+        "evidence": {
+          "type": "object", "required": ["metric", "shared_model", "model_family", "shared_dataset",
+                                        "shared_terms", "review_reasons", "shared_pretraining"],
+          "properties": {
+            "metric": {"type": "string"}, "shared_model": {"type": "string"}, "model_family": {"type": "string"},
+            "shared_dataset": {"type": "string"}, "shared_pretraining": {"type": "string"},
+            "ordered_metrics": {"type": "array", "items": {"type": "string"}},
+            "comparison_scope": {"type": "string"},
+            "shared_terms": {"type": "array", "items": {"type": "string"}},
+            "review_reasons": {"type": "array", "items": {"type": "string"}}
+          }
+        }
+      }
+    },
     "mention": {
-      "type": "object", "required": ["role", "context", "value", "model", "dataset", "metric_cue"],
+      "type": "object", "required": ["role", "context", "value", "model", "dataset", "metric_cue", "pretraining"],
       "properties": {
         "role": {"enum": ["abstract", "body", "figure_caption", "table"]},
         "context": {"type": "string"}, "model": {"type": "string"}, "dataset": {"type": "string"},
-        "metric_cue": {"type": "string"},
+        "metric_cue": {"type": "string"}, "pretraining": {"type": "string"},
         "value": {
           "type": "object", "required": ["text", "page", "bbox", "value", "unit"],
           "properties": {

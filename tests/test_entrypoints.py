@@ -360,6 +360,29 @@ class InstalledCLI(unittest.TestCase):
         changed = self.cli("check-candidates", source, selected, "--json")
         self.assertEqual(json.loads(changed.stdout)["error"]["code"], "pdf_changed")
 
+    def test_discovery_keeps_variant_options_exclusive_and_excludes_other_training(self):
+        source = self.root / "pretraining.pdf"
+        claims_fixture(source, (
+            ["Abstract", "Pretrained on ImageNet21k, NetV2 achieved 81.1% top-1 on ImageNet."],
+            ["1. Introduction",
+             "Pretrained on ImageNet21k, NetV2-S achieved 80.1% top-1 on ImageNet.",
+             "Pretrained on ImageNet21k, NetV2-XL achieved 81.2% top-1 on ImageNet.",
+             "Pretrained on ImageNet1k, NetV2-L achieved 81.1% top-1 on ImageNet."],
+        ))
+        done = self.cli("discover-links", source, "--json")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        result = json.loads(done.stdout)
+        self.assertEqual(result["candidates"], [])
+        self.assertEqual(result["scope_groups_total"], 1)
+        options = result["scope_groups"][0]["options"]
+        self.assertEqual({option["right"]["model"] for option in options}, {"netv2-s", "netv2-xl"})
+        self.assertEqual({option["right"]["pretraining"] for option in options}, {"imagenet21k"})
+        args = [argument for option in options for argument in ("--id", option["id"])]
+        rejected = self.cli("check-candidates", source, *args, "--json")
+        self.assertEqual(json.loads(rejected.stdout)["error"]["code"], "conflicting_scope_selection")
+        checked = self.cli("check-candidates", source, *args[:2], "--json")
+        self.assertEqual(json.loads(checked.stdout)["metrics"]["mismatched"], 1)
+
     @unittest.skipUnless(importlib.util.find_spec("mcp"), "install the MCP extra")
     def test_mcp_stdio_compare_and_root(self):
         from jsonschema import Draft202012Validator

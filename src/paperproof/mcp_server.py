@@ -132,8 +132,9 @@ def main():
     def discover_links(paper_pdf: str, limit: int = 50) -> dict[str, Any]:
         """Suggest cross-section links with both PDF locations and matching evidence.
 
-        All returned IDs are candidates. Present their model, dataset, and
-        uncertainty evidence to the user before requesting confirmation.
+        Present both candidates and scope_groups with their model, dataset,
+        pretraining and page evidence. Ask the user to confirm at most one
+        option per scope group, or leave that group unresolved.
         """
         try:
             return run_discovery(local_path(paper_pdf), limit)
@@ -146,7 +147,8 @@ def main():
         """Check previously discovered IDs explicitly confirmed by the user.
 
         Only pass IDs the user has approved as referring to the same metric
-        and scope. IDs are bound to the original PDF. Report unresolved
+        and scope. Confirm at most one ID per scope group. IDs are bound to
+        the original PDF. Report unresolved
         dimensions separately and cite both original PDF pages.
         """
         try:

@@ -9,6 +9,7 @@ import re
 
 from .alignment import cell_from
 from .consistency import ABSOLUTE, APPROXIMATE, BASIS, normalize
+from .relative_links import relative_links
 from .tables import Cell, compact, key, page_captions, scalar
 
 
@@ -34,7 +35,7 @@ METRICS = (
 )
 METRIC_REGEX = re.compile("|".join(f"(?P<m{i}>{pattern})" for i, (_, pattern) in enumerate(METRICS)), re.I)
 DATASETS = re.compile(
-    r"\b(?:ImageNet(?:[- ]?(?:21k|22k|1k)|\s+ILSVRC2012)?|ILSVRC2012|CIFAR[- ]?(?:10|100)|"
+    r"\b(?:(?:ImageNet|Ima-\s*geNet)(?:[- ]?(?:21k|22k|1k)|\s+ILSVRC2012)?|ILSVRC2012|CIFAR[- ]*(?:100|10)|"
     r"GSM8K|MMLU(?:-Pro)?|MATH-500|MBPP(?:-test|-train)?|HumanEval|TriviaQA|MS[ -]?COCO|"
     r"SVHN|MNIST|LibriSpeech|SQuAD(?:[- ]?v?2(?:\.0)?)?|WMT[0-9]{2}|GLUE|SuperGLUE|"
     r"Cityscapes|ADE20K|Penn Treebank|WikiText[- ]?(?:2|103))\b", re.I)
@@ -51,6 +52,16 @@ COMPARATIVE = re.compile(r"\b(?:from|ranges? from|between)\s*$|\b(?:outperform\w
                          r"decreas\w*|improv\w*)\b[^,;.!?]{0,72}\bby\s*$", re.I)
 CLAUSE_BREAK = re.compile(r"\b(?:despite|whereas|although|while|but|respectively)\b|[/;]", re.I)
 DENOMINATOR = re.compile(r"\b(?:n\s*=\s*|out of\s+)([1-9][0-9,]*)\b", re.I)
+TRAINING_FIELD = re.compile(r"\b(?:pre[ -]?train\w*|training data|train data)\b", re.I)
+TRAINED_ON = re.compile(r"\b(?:pre[ -]?train\w*\s+(?:on|with|using)|train\w*\s+(?:on|with))\s+"
+                        r"(?:(?:the|same|public|original|large|larger)\s+){0,4}$", re.I)
+SCRATCH = re.compile(r"\b(?:from scratch|(?:no|without) pre[ -]?training)\b", re.I)
+SCRATCH_OTHERS = re.compile(r"\b(?:others?|unmarked(?: models?)?)\b.{0,100}\bfrom scratch\b", re.I)
+SCALE = re.compile(r"(?<!\w)(21k|22k|1k)(?=\b|/)", re.I)
+COUNT_METRIC = "sample count"
+COUNT_HEADING = re.compile(r"^(?:#\s*(?:test|train|validation|dev)|#?\s*(?:n|samples?|examples?)|"
+                           r"(?:sample|dataset|test|training|train|validation|eval)\s+(?:set\s+)?"
+                           r"(?:n|size|count|samples?|examples?|images))$", re.I)
 SENTENCE_END = re.compile(r"[.!?](?:[)\]]*)\s+(?=[A-Z])")
 METRIC_WORDS = re.compile(r"\b[a-z]{4,}(?:-[a-z]{3,})?\b")
 COMMON = frozenset("""
@@ -77,10 +88,14 @@ class Mention:
     basis: dict | None = None
     denominator: dict | None = None
     scope_notes: tuple[str, ...] = ()
+    pretraining: str = ""
+    table_id: str = ""
+    split: str = ""
 
     def for_review(self):
         return {"role": self.role, "context": self.context, "value": self.cell,
-                "model": self.model, "dataset": self.dataset, "metric_cue": self.metric_cue}
+                "model": self.model, "dataset": self.dataset, "metric_cue": self.metric_cue,
+                "pretraining": self.pretraining}
 
     def for_check(self):
         spec = {"role": self.role, "target": self.target}
@@ -105,6 +120,35 @@ def metric_hits(text):
 
 def dataset_names(text):
     return [(data_id(match[0]), match.start(), match.end()) for match in DATASETS.finditer(text)]
+
+
+def prose_scope(text, start, end, left, right, datasets):
+    local = [d for d in datasets if left <= d[1] < right]
+    training = [d for d in local if d[2] <= start and TRAINED_ON.search(text[left:d[1]])]
+    pretraining = training[-1][0] if training else ""
+    if SCRATCH.search(text[max(left, start - 100):start]):
+        pretraining = "scratch"
+    evaluation = [d for d in local if d not in training]
+    if not evaluation and not training:
+        evaluation = [d for d in datasets if 0 <= start - d[2] <= 100
+                      and not TRAINED_ON.search(text[max(0, d[1] - 95):d[1]])]
+    dataset = nearest(evaluation, start, end, before=100)
+    return dataset, pretraining, len({d[0] for d in evaluation}) > 1
+
+
+def table_training(row, title, training_cell=""):
+    if training_cell:
+        if training_cell.strip().casefold() in {"none", "-", "–", "—", "scratch"}:
+            return "scratch"
+        named = dataset_names(training_cell)
+        if named:
+            return named[0][0]
+    if not re.search(r"\bImageNet\b", title, re.I):
+        return ""
+    scale = SCALE.search(training_cell or row)
+    if scale:
+        return data_id("ImageNet" + scale[1])
+    return "scratch" if SCRATCH_OTHERS.search(title) and TRAINING_FIELD.search(title) else ""
 
 
 def data_id(name):
@@ -312,8 +356,8 @@ def supporting_locators(text, start, end, tokens, page, parsed_unit):
     return basis, denominator
 
 
-def prose_mentions(pages, tables, recovered_boxes):
-    for page, role, words in prose_blocks(pages, tables, recovered_boxes):
+def prose_mentions(blocks):
+    for page, role, words in blocks:
         normalized = [normalize(w["text"]) for w in words]
         text = " ".join(normalized)
         hits = list(metric_hits(text))
@@ -347,21 +391,23 @@ def prose_mentions(pages, tables, recovered_boxes):
             model = nearest([cue for cue in models if left <= cue[1] < right], start, end)
             if not model:
                 model = nearest(models, start, end, before=120, after=0)
-            local_datasets = [d for d in datasets if left <= d[1] < right]
-            dataset = nearest(local_datasets, start, end) or nearest(datasets, start, end, before=100, after=0)
+            dataset, pretraining, mixed = prose_scope(text, start, end, left, right, datasets)
             notes = []
-            if len({d[0] for d in local_datasets}) > 1:
+            if mixed:
                 notes.append("dataset_scope")
             if APPROXIMATE.search(before):
                 notes.append("qualified_value")
             basis, denominator = supporting_locators(text, start, end, tokens, page, parsed[2])
             cell = cell_evidence(value_words, page, parsed)
             context = text[max(0, start - 175):min(len(text), end + 135)].strip()
-            yield Mention(role, label, cue, context, cell, region(cell), model, dataset, basis, denominator, tuple(notes))
+            yield Mention(role, label, cue, context, cell, region(cell), model, dataset, basis, denominator, tuple(notes),
+                          pretraining=pretraining)
 
 
 def table_mentions(tables):
     for table in tables.values():
+        training_column = next((col for col, (heading, _, _) in table.columns.items()
+                                if TRAINING_FIELD.search(heading)), None)
         for col_id, (column, heading_unit, _) in table.columns.items():
             metrics = list(metric_hits(column))
             if len(metrics) != 1:
@@ -381,7 +427,105 @@ def table_mentions(tables):
                 target = {"table": table.number, "row": row, "column": column}
                 label = f"Table {table.number} · {row} / {column} · {compact(table.title)[:200]}"
                 notes = ("dataset_scope",) if len({d[0] for d in datasets}) > 1 else ()
-                yield Mention("table", metric, column, label, printed, target, identity, dataset, scope_notes=notes)
+                training = cells[training_column].text if training_column else ""
+                yield Mention("table", metric, column, label, printed, target, identity, dataset, scope_notes=notes,
+                              pretraining=table_training(row, table.title, training), table_id=table.number)
+
+
+def count_split(heading, dataset):
+    for name, aliases in (("train", ("train", "training")), ("test", ("test",)), ("validation", ("validation", "dev"))):
+        if any(token in key(heading).lstrip("# ").split() for token in aliases):
+            return name
+        if any(dataset.casefold().endswith("-" + token) for token in aliases):
+            return name
+    return ""
+
+
+def total_cell(cell):
+    parsed = scalar(cell.text.strip())
+    if not parsed:
+        return None
+    value, negative, unit = parsed
+    if negative or unit or value <= 0 or value != value.to_integral_value():
+        return None
+    return {**asdict(cell), "value": str(value), "unit": ""}
+
+
+def count_mention(number, title, row, heading, cell):
+    datasets = dataset_names(row)
+    value = total_cell(cell)
+    if not value or len({name for name, _, _ in datasets}) != 1:
+        return None
+    dataset, start, end = datasets[0]
+    model = next((name for name, _, _ in model_names(row)), "")
+    label = f"Table {number} · {row} / {heading} · {compact(title)[:160]}"
+    return Mention("table", COUNT_METRIC, heading, label, value, region(value), model, dataset,
+                   table_id=number, split=count_split(heading, row[start:end]))
+
+
+def count_headers(lines, caption):
+    x0, top = caption["x0"] - 3, caption["top"]
+    for i, (_, words) in enumerate(lines):
+        words = [w for w in words if w["x0"] >= x0]
+        if not words:
+            continue
+        y = words[0]["top"]
+        if not top - 250 <= y <= top + 110:
+            continue
+        start = next((w for w in words if key(w["text"]) == "dataset"), None)
+        if start is None or abs(start["x0"] - caption["x0"]) > 22:
+            continue
+        heads = [(w, normalize(w["text"])) for w in words if w["x0"] > start["x1"] and COUNT_HEADING.fullmatch(w["text"])]
+        if heads:
+            yield i, y, start["x0"] - 4, heads
+
+
+def count_table_mentions(pages, tables):
+    for table in tables.values():
+        for col, (heading, unit, _) in table.columns.items():
+            if unit or not COUNT_HEADING.fullmatch(heading):
+                continue
+            for row, cells in table.rows.values():
+                mention = count_mention(table.number, table.title, row, heading, cells[col])
+                if mention:
+                    yield mention
+    for page_number, page in enumerate(pages.pdf.pages, start=1):
+        lines = pages.lines(page_number)
+        for caption, match in page_captions(page, lines):
+            number = match[1].upper()
+            if number in tables:
+                continue
+            title = match[2] or match[3]
+            if not re.search(r"\b(?:datasets?|sample sizes?|examples)\b", title, re.I):
+                continue
+            for i, y, x0, heads in sorted(count_headers(lines, caption), key=lambda item: abs(item[1] - caption["top"])):
+                recovered, previous = [], y
+                before_caption = y < caption["top"]
+                for _, row in lines[i + 1:]:
+                    words = [w for w in row if w["x0"] >= x0]
+                    if not words:
+                        continue
+                    top = words[0]["top"]
+                    if (before_caption and top >= caption["top"]) or top - previous > 22:
+                        break
+                    first_col = heads[0][0]["x0"]
+                    label = compact(" ".join(w["text"] for w in words if w["x1"] < first_col - 10))
+                    counts = []
+                    for head, heading in heads:
+                        center = (head["x0"] + head["x1"]) / 2
+                        matches = [w for w in words if abs((w["x0"] + w["x1"]) / 2 - center) <= 20
+                                   and total_cell(cell_from([w], Cell, page_number))]
+                        if len(matches) == 1:
+                            mention = count_mention(number, title, label, heading, cell_from(matches, Cell, page_number))
+                            if mention:
+                                counts.append(mention)
+                    if not counts and not before_caption:
+                        break
+                    recovered.extend(counts)
+                    previous = top
+                if len({item.dataset for item in recovered}) >= 2:
+                    yield from recovered
+                    break
 
 
 def recovery_header(lines, top, bottom):
@@ -423,6 +567,8 @@ def recovered_tables(pages, tables):
             if not header:
                 continue
             start, last, columns = header
+            legend = normalize(" ".join(w["text"] for _, row in lines[:start]
+                                        for w in row if caption["top"] <= w["top"] < last))
             first = min(center for _, _, center in columns)
             group = []
             for _, words in lines[start + 1:]:
@@ -435,8 +581,7 @@ def recovered_tables(pages, tables):
                     continue
                 row_data = dataset_names(label) or dataset_names(title)
                 dataset = row_data[0][0] if row_data else ""
-                if dataset == "imagenet" and re.search(r"\(21k\)", label, re.I):
-                    dataset = "imagenet21k"
+                pretraining = table_training(label, legend)
                 selected = set()
                 for word in words:
                     value = scalar(normalize(word["text"]).strip(" ,;:()[]"))
@@ -450,7 +595,7 @@ def recovered_tables(pages, tables):
                     cell = cell_evidence([word], number, value)
                     context = f"Table {match[1]} · {label} / {cue} · {title[:140]}"
                     group.append(Mention("table", metric, cue, context, cell, region(cell), model, dataset,
-                                         scope_notes=("recovered_table",)))
+                                         scope_notes=("recovered_table",), pretraining=pretraining, table_id=match[1]))
                 if selected:
                     last = top
             if len({item.model for item in group}) >= 2:
@@ -469,11 +614,25 @@ def family(model):
 
 
 def compatible(left, right):
+    if left.metric == COUNT_METRIC:
+        if (not left.dataset or left.dataset != right.dataset or left.table_id == right.table_id
+                or (left.split and right.split and left.split != right.split)
+                or left.model != right.model):
+            return None
+        return 10, {"metric": COUNT_METRIC, "shared_model": left.model if left.model == right.model else "",
+                    "model_family": "", "shared_dataset": left.dataset, "shared_pretraining": "",
+                    "shared_terms": [left.split] if left.split and left.split == right.split else [],
+                    "review_reasons": ["count_scope"]}
     same_model = left.model and left.model == right.model
     same_dataset = left.dataset and left.dataset == right.dataset
     same_family = left.model and right.model and (
         left.model == family(right.model) or right.model == family(left.model))
     if left.model and right.model and not (same_model or same_family):
+        return None
+    if left.pretraining and right.pretraining and left.pretraining != right.pretraining:
+        return None
+    if (bool(left.pretraining) != bool(right.pretraining) and "table" not in (left.role, right.role)
+            and not (same_model and family(left.model) != left.model and same_dataset)):
         return None
     if "table" in (left.role, right.role) and not (same_model or (same_family and same_dataset)):
         return None
@@ -493,10 +652,7 @@ def compatible(left, right):
             return None
     reviews = list(left.scope_notes + right.scope_notes)
     if left.dataset and right.dataset and not same_dataset:
-        if not (left.dataset.startswith(right.dataset) or right.dataset.startswith(left.dataset)
-                or "dataset_scope" in reviews):
-            return None
-        reviews.append("dataset_scope")
+        return None
     terms = sorted(scope_terms(left) & scope_terms(right), key=lambda term: (-len(term), term))[:5]
     shared = len(terms)
     if "dataset_scope" in reviews and bool(left.dataset) != bool(right.dataset) and shared < 2:
@@ -507,6 +663,8 @@ def compatible(left, right):
         return None
     if same_family and not same_model:
         reviews.append("model_family")
+    if bool(left.pretraining) != bool(right.pretraining):
+        reviews.append("pretraining_unspecified")
     if not same_model and not same_dataset:
         reviews.append("context_only")
     if bool(left.model) != bool(right.model):
@@ -519,6 +677,7 @@ def compatible(left, right):
     return score, {"metric": left.metric, "shared_model": left.model if same_model else "",
                    "model_family": family(left.model) if same_family and not same_model else "",
                    "shared_dataset": left.dataset if same_dataset else "", "shared_terms": terms,
+                   "shared_pretraining": left.pretraining if left.pretraining == right.pretraining else "",
                    "review_reasons": list(dict.fromkeys(reviews))}
 
 
@@ -526,12 +685,32 @@ def location(mention):
     return (mention.cell["page"], *(round(n, 3) for n in mention.cell["bbox"]))
 
 
+def scope_anchor(left, right, evidence):
+    """Return the occurrence whose model or training scope needs selection."""
+    if evidence["model_family"]:
+        return (left, right) if left.model == family(left.model) else (right, left)
+    if "pretraining_unspecified" in evidence["review_reasons"]:
+        return (right, left) if left.pretraining else (left, right)
+    return None
+
+
+def improvement_mention(role, item, cell, cue):
+    magnitude, negative, unit = scalar(normalize(cell.text).strip(" ,;:()[]"))
+    value = {**asdict(cell), "value": str(magnitude.copy_negate() if negative else magnitude), "unit": unit}
+    basis = {"page": cue.page, "quote": normalize(cue.text), "within": list(cue.bbox)}
+    metric = f"{item.metric} relative improvement"
+    context = f"Table {item.table} · {item.baseline} / {item.metric} · {normalize(cue.text)}"
+    return Mention(role, metric, item.metric, context, value, region(value), basis=basis)
+
+
 def propose(pages, tables):
     buckets = defaultdict(lambda: defaultdict(list))
     counts = dict.fromkeys(ROLE_ORDER, 0)
     seen = set()
     recovered, regions = recovered_tables(pages, tables)
-    for mention in chain(prose_mentions(pages, tables, regions), table_mentions(tables), recovered):
+    blocks = list(prose_blocks(pages, tables, regions))
+    for mention in chain(prose_mentions(blocks), table_mentions(tables), recovered,
+                         count_table_mentions(pages, tables)):
         identity = (mention.role, location(mention), mention.metric)
         if identity in seen:
             continue
@@ -540,14 +719,35 @@ def propose(pages, tables):
         buckets[mention.metric][mention.role].append(mention)
     ranked = []
     for roles in buckets.values():
-        for first, second in combinations(sorted(roles, key=ROLE_ORDER.get), 2):
-            for left, right in product(roles[first], roles[second]):
+        pairs = [product(roles[first], roles[second]) for first, second in combinations(sorted(roles, key=ROLE_ORDER.get), 2)]
+        count_mentions = [m for m in roles.get("table", ()) if m.metric == COUNT_METRIC]
+        pairs.append(combinations(sorted(count_mentions, key=location), 2))
+        for candidates in pairs:
+            for left, right in candidates:
                 if location(left) == location(right):
                     continue
                 evidence = compatible(left, right)
                 if evidence:
                     score, details = evidence
                     ranked.append((score, left, right, details))
+    ordered_pairs = set()
+    for role, item in relative_links(pages, blocks):
+        left = improvement_mention(role, item, item.body, item.body_basis)
+        right = improvement_mention("table", item, item.table_value, item.table_basis)
+        pair = (location(left), location(right), left.metric)
+        if pair in ordered_pairs:
+            continue
+        ordered_pairs.add(pair)
+        for mention in (left, right):
+            identity = (mention.role, location(mention), mention.metric)
+            if identity not in seen:
+                counts[mention.role] += 1
+                seen.add(identity)
+        ranked.append((22, left, right, {
+            "metric": left.metric, "shared_model": "", "model_family": "",
+            "shared_dataset": "", "shared_pretraining": "", "shared_terms": [],
+            "review_reasons": [], "ordered_metrics": list(item.order), "comparison_scope": item.baseline,
+        }))
     alternatives = defaultdict(int)
     for score, left, right, _ in ranked:
         alternatives[(location(left), left.metric, right.role, score)] += 1
@@ -570,6 +770,10 @@ def candidate_pair(left, right, evidence, digest):
         dimensions.append("basis")
     rule = {"id": f"{left.metric} · {identifier}", "left": left.for_check(), "right": right.for_check(),
             "confirmed": True, "compare": dimensions}
+    if left.metric == COUNT_METRIC:
+        dimensions = rule["compare"] = ["denominator"]
+        rule["left"]["denominator"] = left.target
+        rule["right"]["denominator"] = right.target
     return identifier, rule, {"id": identifier, "evidence": evidence, "left": left.for_review(),
                               "right": right.for_review(), "compare": dimensions,
                               "status": "needs_review" if evidence["review_reasons"] else "candidate"}
