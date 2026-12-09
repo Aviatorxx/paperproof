@@ -1,0 +1,40 @@
+{
+  "protocol": "Four independent PDFs used to confirm the release after the first blind test exposed errors. The PDFs and locations were pinned before fixing those errors. Scoring requires both physical locations and a human-verified claim scope. PVT v2's p.1 top-1 error is a negative control for the top-1 accuracy on pp.3–4.",
+  "papers": {
+    "pvtv2": {
+      "url": "https://arxiv.org/pdf/2106.13797v3",
+      "sha256": "a80332d5038e778362714673cb3cd10c65d11ae463acbe20c13b893055554dbd",
+      "pairs":[{"claim":"PVTv2-B5 ImageNet top-1 accuracy, results to Table 2","value":"83.8","left":[3,489.2,475.7],"right":[4,516.9,448.6]}],
+      "different_scope":[{"claim":"p.1 calls 83.8% top-1 error, distinct from top-1 accuracy in Table 2","value":"83.8","left":[1,451.2,584.1],"right":[4,516.9,448.6]}]
+    },
+    "maskdino": {
+      "url": "https://openaccess.thecvf.com/content/CVPR2023/papers/Li_Mask_DINO_Towards_a_Unified_Transformer-Based_Framework_for_Object_Detection_CVPR_2023_paper.pdf",
+      "sha256": "b00d1c020f119778864101b7dffca74dda800c957a7a46c81f4a279c3f9fabda",
+      "pairs":[
+        {"claim":"Mask DINO best ADE20K mIoU with TTA, abstract to Table 7","value":"60.8","left":[1,251.8,528.8],"right":[7,449.6,375.4]},
+        {"claim":"Mask DINO best ADE20K mIoU with TTA, introduction to Table 7","value":"60.8","left":[2,372.4,354.6],"right":[7,449.6,375.4]},
+        {"claim":"Mask DINO best ADE20K mIoU with TTA, results to Table 7","value":"60.8","left":[7,394.4,445],"right":[7,449.6,375.4]}
+      ]
+    },
+    "aacl202": {
+      "url": "https://aclanthology.org/2026.findings-aacl.202.pdf",
+      "sha256": "c43a05bb24bd397516a5d3896b8c25f99d2f08b1660b961489c27b8a9ef33fe2",
+      "pairs":[
+        {"claim":"WikiText-2 training size, prose to Table 7","value":"36718","left":[14,235.6,376.6],"right":[14,213.1,113.7]},
+        {"claim":"WikiText-2 validation size, prose to Table 7","value":"3760","left":[14,110.5,390.2],"right":[14,334.4,113.7]},
+        {"claim":"WikiText-103 training size, prose to Table 7","value":"1801350","left":[14,228.3,403.7],"right":[14,213.1,140.8]},
+        {"claim":"WikiText-103 validation size, prose to Table 7","value":"3760","left":[14,109.2,417.3],"right":[14,334.4,140.8]},
+        {"claim":"GSM8K training size, prose to Table 7","value":"7473","left":[14,82.6,519.3],"right":[14,213.1,167.9]},
+        {"claim":"GSM8K test size, prose to Table 7","value":"1319","left":[14,263.1,519.3],"right":[14,334.4,167.9]}
+      ]
+    },
+    "vipmtl": {
+      "url": "https://aclanthology.org/2025.acl-long.975.pdf",
+      "sha256": "f70c8e2c4c7bf5ad171b0a51acdeddaeea70ba5dddbf984cbc382e6676464018",
+      "pairs":[
+        {"claim":"RoBERTa VIP-MTL mean relative gain over EW on TweetEval, introduction to Table 1","value":"5.06","left":[2,87.3,417.2],"right":[6,317.8,225.6]},
+        {"claim":"RoBERTa VIP-MTL mean relative gain over EW on AffectEval, introduction to Table 1","value":"7.66","left":[2,206.5,417.2],"right":[6,498.6,225.6]}
+      ]
+    }
+  }
+}
