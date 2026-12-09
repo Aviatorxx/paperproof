@@ -68,6 +68,38 @@ def discovery_fixture(path):
     ))
 
 
+def count_discovery_fixture(path):
+    stream = """0.8 w
+42 287 m 352 287 l S
+42 261 m 352 261 l S
+42 221 m 352 221 l S
+BT /F1 10 Tf
+1 0 0 1 44 430 Tm (1. Introduction) Tj
+1 0 0 1 44 407 Tm (The GSM8K training set contains 7,474 examples.) Tj
+1 0 0 1 44 391 Tm (GSM8K has 1319 test examples.) Tj
+1 0 0 1 44 375 Tm (We randomly sample 500 training examples from GSM8K.) Tj
+1 0 0 1 44 337 Tm (Table 1. Dataset splits and example counts.) Tj
+1 0 0 1 48 273 Tm (Dataset) Tj
+1 0 0 1 203 273 Tm (Train) Tj
+1 0 0 1 294 273 Tm (Test) Tj
+1 0 0 1 48 246 Tm (GSM8K) Tj
+1 0 0 1 203 246 Tm (7473) Tj
+1 0 0 1 294 246 Tm (7474) Tj
+1 0 0 1 48 230 Tm (DemoQA) Tj
+1 0 0 1 203 230 Tm (1000) Tj
+1 0 0 1 294 230 Tm (200) Tj
+ET
+""".encode()
+    objects = (
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [4 0 R] /Count 1 >>",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 500] /Contents 5 0 R /Resources << /Font << /F1 3 0 R >> >> >>",
+        f"<< /Length {len(stream)} >>\nstream\n".encode() + stream + b"endstream",
+    )
+    write_pdf(path, objects)
+
+
 def claim_pairs():
     def at(page, before, after):
         return {"page": page, "before": before, "after": after}
@@ -382,6 +414,23 @@ class InstalledCLI(unittest.TestCase):
         self.assertEqual(json.loads(rejected.stdout)["error"]["code"], "conflicting_scope_selection")
         checked = self.cli("check-candidates", source, *args[:2], "--json")
         self.assertEqual(json.loads(checked.stdout)["metrics"]["mismatched"], 1)
+
+    def test_discovery_uses_explicit_split_for_prose_sample_counts(self):
+        source = self.root / "split-counts.pdf"
+        count_discovery_fixture(source)
+        done = self.cli("discover-links", source, "--json")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        candidates = json.loads(done.stdout)["candidates"]
+        self.assertEqual(len(candidates), 2)
+        train = next(c for c in candidates if c["evidence"]["shared_terms"] == ["train"])
+        self.assertEqual([train[side]["value"]["value"] for side in ("left", "right")], ["7474", "7473"])
+        self.assertEqual(train["compare"], ["denominator"])
+        self.assertEqual(train["status"], "needs_review")
+        result = self.cli("check-candidates", source, "--id", train["id"], "--json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        check = json.loads(result.stdout)["checks"][0]
+        self.assertEqual(check["comparisons"][0]["status"], "mismatch")
+        self.assertNotEqual(check["left"]["denominator"]["bbox"], check["right"]["denominator"]["bbox"])
 
     @unittest.skipUnless(importlib.util.find_spec("mcp"), "install the MCP extra")
     def test_mcp_stdio_compare_and_root(self):

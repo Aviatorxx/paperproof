@@ -167,6 +167,9 @@ REVIEW_LABELS = {
     "pretraining_unspecified": "一处的预训练设置未明确",
     "count_scope": "样本范围需确认",
     "count_model_scope": "一处按模型列出，确认使用的是同一批样本",
+    "hierarchical_header": "按多层表头与分组定位",
+    "table_scope": "模型、数据集、输入尺寸或训练设置待确认",
+    "average_scope": "确认平均范围、聚合方式和比较基线",
 }
 
 
@@ -196,6 +199,7 @@ def write_candidates(pdf, source, output, stage, result):
             why.append(f'预训练 {evidence["shared_pretraining"]}')
         if evidence.get("ordered_metrics"):
             why.append(f'指标顺序 {", ".join(evidence["ordered_metrics"])}')
+        if evidence.get("comparison_scope"):
             why.append(f'比较基线 {evidence["comparison_scope"]}')
         if evidence["shared_terms"]:
             why.append(f'共享词 {", ".join(evidence["shared_terms"])}')

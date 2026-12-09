@@ -1,0 +1,265 @@
+"""Geometry for discovery in captioned tables with inline section headings."""
+
+from dataclasses import dataclass
+import re
+
+from .alignment import cell_from, word_center
+from .consistency import normalize
+from .grouped import rules_for
+from .relative_links import indexed_words, words_at
+from .tables import Cell, page_captions, scalar
+
+
+@dataclass
+class TableBand:
+    page: int
+    number: str
+    title: str
+    bbox: tuple
+    lines: list
+
+
+def line_text(words):
+    return normalize(" ".join(w["text"] for w in words))
+
+
+def table_bands(pages):
+    for n, page in enumerate(pages.pdf.pages, 1):
+        lines = pages.lines(n)
+        captions = page_captions(page, lines)
+        if not captions:
+            continue
+        rules = [r for r in rules_for(page) if r[1] - r[0] >= 120]
+        for cap, match in captions:
+            x, y = cap["x0"], cap["top"]
+            aligned = [r for r in rules if -14 <= x - r[0] <= 40]
+            previous = [r for r in aligned if 0 <= y - r[2] <= 29]
+            following = [r for r in aligned if 0 <= r[2] - cap["bottom"] <= 112]
+            if previous:
+                left, right, end = max(previous, key=lambda r: r[2])
+            elif following:
+                left, right, start = min(following, key=lambda r: r[2])
+            else:
+                continue
+            same = [t for a, b, t in aligned if abs(a - left) < 2 and abs(b - right) < 2]
+            near_captions = [c["top"] for c, _ in captions if c is not cap and -14 <= c["x0"] - left <= 40]
+            if previous:
+                fence = max((t + 18 for t in near_captions if t < y), default=page.bbox[1])
+                start = min((t for t in same if fence < t < end - 8), default=end)
+                body_start = max(start - 24, fence)
+            else:
+                fence = min((t for t in near_captions if t > y), default=page.bbox[3])
+                end = max((t for t in same if start + 8 < t < fence), default=start)
+                body_start = start
+            if end - start < 18:
+                continue
+            crop = [(top, [w for w in words if left - 2 <= word_center(w) <= right + 2]) for top, words in lines]
+            body = [(top, row) for top, row in crop if row and body_start <= top < end]
+            after = end if previous else start
+            caption_lines = [row for top, row in crop if row and y - 3 <= top < (y + 18 if previous else after)]
+            title = line_text([w for row in caption_lines for w in row])
+            yield TableBand(n, match[1].upper(), title or (match[2] or match[3]),
+                            (left - 2, body_start, right + 2, end), body)
+
+
+def word_columns(words, markers):
+    """Read at most one scalar per heading; retain the original bounding box."""
+    for label, center in markers:
+        eligible = [w for w in words if abs(word_center(w) - center) <= 17
+                    and min(markers, key=lambda item: abs(item[1] - word_center(w)))[0] == label
+                    and scalar(normalize(w["text"]))]
+        if len(eligible) == 1:
+            yield label, eligible[0]
+
+
+SPLIT_HEADER = re.compile(r"^#?\s*(train(?:ing)?|test(?:ing)?|validation|dev)(?:\s+(?:set|split|size|count))?$", re.I)
+DATA_LABEL = re.compile(r"[A-Za-z][A-Za-z0-9]*(?:[-_][A-Za-z0-9]+)*")
+
+
+def split_name(text):
+    word = text.casefold().lstrip("# ")
+    return "validation" if word == "dev" else word.removesuffix("ing")
+
+
+def split_table_counts(bands):
+    for band in bands:
+        if not re.search(r"\bdatasets?\b", band.title, re.I) or not re.search(
+                r"\b(?:splits?|counts?|statistics|examples?|size)\b", band.title, re.I):
+            continue
+        for i, (_, words) in enumerate(band.lines):
+            if words[0]["text"].casefold() != "dataset":
+                continue
+            markers = [(split_name(w["text"]), word_center(w)) for w in words[1:] if SPLIT_HEADER.fullmatch(w["text"])]
+            # A preceding '#' separates count headings from later text such as 'EVAL. SPLIT'.
+            tagged = [(split_name(w["text"]), word_center(w)) for j, w in enumerate(words)
+                      if j > 0 and words[j - 1]["text"] == "#" and SPLIT_HEADER.fullmatch(w["text"])]
+            markers = tagged or markers
+            if len(markers) < 2 or len({m[0] for m in markers}) != len(markers):
+                continue
+            label_x = words[0]["x0"]
+            matches = []
+            for _, row in band.lines[i + 1:]:
+                first = row[0]
+                if abs(label_x - first["x0"]) > 7 or not DATA_LABEL.fullmatch(first["text"]):
+                    continue
+                for split, word in word_columns(row, markers):
+                    matches.append((first["text"], split, cell_from([word], Cell, band.page)))
+            if len({name for name, _, _ in matches}) >= 2:
+                yield band, matches
+                break
+
+
+VISION_METRICS = {
+    "top-1 accuracy": re.compile(r"(?<!\w)(?:top[ -]?1(?:\s+acc\.?|\s+accuracy)?|acc@1)(?!\w)", re.I),
+    "top-5 accuracy": re.compile(r"(?<!\w)(?:top[ -]?5(?:\s+acc\.?|\s+accuracy)?|acc@5)(?!\w)", re.I),
+    "mIoU": re.compile(r"(?<!\w)m\s*IoU(?!\w)", re.I),
+}
+MODEL_HEADING = re.compile(r"\b(?:model|method|network|backbone)\b", re.I)
+MODEL_ID = re.compile(r"[A-Za-z][A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)+(?:[./][A-Za-z0-9]+)*")
+TRAIN_BLOCK = re.compile(r"\bImageNet[- ]?(1k|21k|22k)\s+(?:pre[- ]?)?trained\b", re.I)
+
+
+@dataclass(frozen=True)
+class MetricCell:
+    band: TableBand
+    metric: str
+    model: str
+    dataset: str
+    partition: str
+    training: str
+    row_label: str
+    heading: str
+    cell: Cell
+    input_size: str
+
+
+def metric_header(rows, index, run):
+    header = rows[max(run, index - 3):index + 1]
+    text, spans = indexed_words(rows[index][1])
+    if any(scalar(normalize(w["text"])) for w in rows[index][1]):
+        return ()
+    result = []
+    for metric, pattern in VISION_METRICS.items():
+        for match in pattern.finditer(text):
+            core = words_at(spans, *match.span())
+            x = (core[0]["x0"] + core[-1]["x1"]) / 2
+            above = [w for _, row in header for w in row if abs(word_center(w) - x) <= 14]
+            group = [w for w in above if w not in core and re.fullmatch(
+                r"ImageNet|IN-1K|ImNet|Real|V2|val(?:idation)?|test|\(%\)", w["text"], re.I)]
+            result.append((metric, x, line_text(group + core)))
+    return result
+
+
+def vision_table_cells(bands):
+    for band in bands:
+        if not re.search(r"\b(?:ImageNet|ADE20K)\b", band.title, re.I):
+            continue
+        heading, training, input_pos = [], "", None
+        start = 0
+        backbone_x = None
+        for index, (_, row) in enumerate(band.lines):
+            text = line_text(row)
+            train_label = TRAIN_BLOCK.search(text)
+            if train_label and len(row) <= 10 and not any(scalar(w["text"]) for w in row):
+                training = "imagenet" + (train_label[1].lower() if train_label[1].lower() != "1k" else "")
+            markers = [w for w in row[:4] if MODEL_HEADING.fullmatch(w["text"])]
+            if markers and not any(scalar(w["text"]) for w in row):
+                # Retain the preceding cells from a stacked header.
+                start = max(0, index - 2)
+                heading = []
+                backbone_x = next((word_center(w) for w in markers if w["text"].casefold() == "backbone"), None)
+            if index - start <= 6 or markers:
+                staged = metric_header(band.lines, index, start)
+                if staged:
+                    labels = [line_text(ws) for _, ws in band.lines[start:index + 1]]
+                    if any(MODEL_HEADING.search(label) for label in labels):
+                        heading = staged
+                        input_pos = next((word_center(w) for _, row in band.lines[start:index + 1] for w in row
+                                          if w["text"].casefold() == "size"), None)
+            if not heading or len(row) < 4:
+                continue
+            model_words = [w for w in row if word_center(w) < min(h[1] for h in heading) - 37 and MODEL_ID.match(w["text"])]
+            if not model_words:
+                continue
+            model_word = min(model_words, key=lambda w: abs(word_center(w) - backbone_x)) if backbone_x else model_words[0]
+            model = MODEL_ID.match(model_word["text"])[0]
+            numeric = [w for w in row if (v := scalar(w["text"])) and v[2] in ("", "%") and 0 <= v[0] <= 100]
+            if not numeric:
+                continue
+            input_size = next((w["text"][:3] for w in row if input_pos is not None
+                               and abs(word_center(w) - input_pos) <= 8
+                               and re.fullmatch(r"[1-9][0-9]{2}(?:[²2])?", w["text"])), "")
+            for metric, center, cue in heading:
+                result = [w for w in numeric if abs(word_center(w) - center) <= 12
+                          and min(heading, key=lambda h: abs(h[1] - word_center(w)))[1] == center]
+                if len(result) != 1:
+                    continue
+                dataset = "ade20k" if metric == "mIoU" and "ade20k" in band.title.casefold() else "imagenet"
+                if re.search(r"\b(?:Real|V2)\b", cue, re.I):
+                    dataset += "real" if re.search(r"\bReal\b", cue, re.I) else "v2"
+                partition = "validation" if re.search(r"\bval\b", cue, re.I) else ""
+                # Explicit legend markers are part of the printed scope.
+                label = line_text(row[:row.index(result[0])])
+                yield MetricCell(band, metric, model.casefold(), dataset, partition, training, label, cue,
+                                 cell_from(result, Cell, band.page), input_size)
+
+
+AVERAGE_GAIN = re.compile(r"\b(?:avg\.?|average|mean)\s+rel(?:\.|ative)?\s+(?:gain|improv(?:ement)?\.?)\b", re.I)
+DELTA_ROW = re.compile(r"^[Δδ∆]\s*rel\s*\(\s*%\s*\)", re.I)
+SETTING = re.compile(r"^([A-Za-z][A-Za-z -]{0,24})\s+(?:setting|protocol|split)$", re.I)
+
+
+@dataclass(frozen=True)
+class AverageCell:
+    band: TableBand
+    method: str
+    setting: str
+    row: str
+    cell: Cell
+    basis: Cell
+    unit: str
+
+
+def aggregate_table_cells(bands):
+    for band in bands:
+        heading, previous, setting = None, None, ""
+        first = band.lines[0][0]
+        for index, (top, row) in enumerate(band.lines):
+            text, spans = indexed_words(row)
+            if (section := SETTING.fullmatch(text)) and len(row) <= 5:
+                setting = section[1].casefold()
+                continue
+            if top - first <= 55:
+                header = row.copy()
+                if index + 1 < len(band.lines) and band.lines[index + 1][0] - top <= 17:
+                    header.extend(band.lines[index + 1][1])
+                ends = [w for w in header if w["x0"] >= band.bbox[0] + .60 * (band.bbox[2] - band.bbox[0])]
+                for w in ends:
+                    subwords = [item for item in ends if abs(word_center(w) - word_center(item)) <= 21]
+                    joined, positions = indexed_words(subwords)
+                    if cue := AVERAGE_GAIN.search(joined):
+                        evidence = words_at(positions, *cue.span())
+                        if any("%" in item["text"] for item in subwords):
+                            heading = (sum(map(word_center, evidence)) / len(evidence), cell_from(evidence, Cell, band.page))
+                            break
+            if delta := DELTA_ROW.match(text):
+                last = row[-1]
+                numeric = [w for w in row if scalar(w["text"])]
+                marker = words_at(spans, *delta.span())
+                if (previous and len(numeric) >= 3 and numeric[-1] is last and scalar(last["text"])[2] == "%"
+                        and sum(scalar(w["text"])[2] == "%" for w in numeric) == 1
+                        and any(re.search(r"\bAvg\.?", line_text(h), re.I) for _, h in band.lines[:5])):
+                    label = line_text(previous[:3]).split("(ours)")[0].strip()
+                    if "(ours)" in line_text(previous[:3]) and DATA_LABEL.fullmatch(label):
+                        yield AverageCell(band, label, "", text, cell_from([last], Cell, band.page),
+                                          cell_from(marker, Cell, band.page), "%")
+            elif heading and len(row) >= 4:
+                eligible = [w for w in row if abs(word_center(w) - heading[0]) <= 14
+                            and (v := scalar(w["text"])) and v[2] in ("", "%")]
+                if len(eligible) == 1:
+                    prefix = [w["text"] for w in row if word_center(w) < band.bbox[0] + (band.bbox[2] - band.bbox[0]) * .18]
+                    first_word = prefix[0] if prefix else ""
+                    if DATA_LABEL.fullmatch(first_word):
+                        yield AverageCell(band, first_word, setting, " ".join(prefix),
+                                          cell_from(eligible, Cell, band.page), heading[1], "%")
+            previous = row

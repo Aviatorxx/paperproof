@@ -27,7 +27,8 @@ ROLES = {"abstract": "摘要", "body": "正文", "figure_caption": "图注", "ta
 DIMENSIONS = {"value": "数值", "unit": "单位", "denominator": "分母", "basis": "提升口径"}
 BASIS = {
     "percentage_points": re.compile(r"(?<!\w)(?:percentage[ -]points?|p\.p\.?|pp)(?!\w)|百分点", re.I),
-    "relative_change": re.compile(r"(?<!\w)(?:rel\.\s*imp\.?|relative[ -](?:improvements?|increases?|"
+    "relative_change": re.compile(r"(?<!\w)(?:rel\.\s*(?:imp\.?|gain)|[Δδ∆]\s*rel\b|"
+                                  r"average relative to|relative[ -](?:improvements?|increases?|"
                                   r"decreases?|reductions?|gains?|changes?))(?!\w)|相对提升|相对变化|相对降幅", re.I),
 }
 ABSOLUTE = re.compile(r"(?<!\w)(?:abs\.\s*imp\.?|absolute[ -](?:improvements?|increases?|decreases?|"

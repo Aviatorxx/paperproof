@@ -9,7 +9,11 @@ import re
 
 from .alignment import cell_from
 from .consistency import ABSOLUTE, APPROXIMATE, BASIS, normalize
-from .relative_links import relative_links
+from .discovery_layout import (
+    DELTA_ROW, VISION_METRICS, aggregate_table_cells, line_text, split_name, split_table_counts, table_bands,
+    vision_table_cells,
+)
+from .relative_links import indexed_words, relative_links, words_at
 from .tables import Cell, compact, key, page_captions, scalar
 
 
@@ -45,7 +49,9 @@ FIGURE = re.compile(r"^(?:Figure|Fig\.)\s+[A-Z]?\d+(?:[.-]\d+)*(?:[.:]|\s+[–�
 TABLE_CAPTION = re.compile(r"^Table\s+[A-Z]?\d+(?:[.-]\d+)*(?:[.:]|\s+[–—])", re.I)
 ABSTRACT = re.compile(r"^Abstract(?:\b|[—–])", re.I)
 INTRO = re.compile(r"^(?:[1I][.]?\s+)?Introduction\b|^(?:Keywords|Index Terms)\b", re.I)
+NUMBERED_INTRO = re.compile(r"^[1I]\.?(?:\s+)Introduction\b", re.I)
 REFERENCES = re.compile(r"^(?:(?:[0-9]+\.?|[IVX]+\.)\s+)?(?:References|Bibliography)\s*$", re.I)
+APPENDIX = re.compile(r"^(?:Appendix\b|[A-Z](?:\.\d+)*\.?\s+[A-Z][a-z]+(?:\s+[A-Za-z][A-Za-z-]*){0,9}$)")
 REF_NUMBER = re.compile(r"\b(?:fig(?:ure)?|tab(?:le)?|sec(?:tion)?|eq(?:uation)?|appendix|page)\.?\s*$", re.I)
 COUNT_SUFFIX = re.compile(r"^\s*(?:samples?|examples?|trials?|cases?|seeds?|runs?|epochs?|models?)\b", re.I)
 COMPARATIVE = re.compile(r"\b(?:from|ranges? from|between)\s*$|\b(?:outperform\w*|increas\w*|reduc\w*|"
@@ -91,6 +97,7 @@ class Mention:
     pretraining: str = ""
     table_id: str = ""
     split: str = ""
+    display_unit: str = ""
 
     def for_review(self):
         return {"role": self.role, "context": self.context, "value": self.cell,
@@ -103,6 +110,8 @@ class Mention:
             spec["basis"] = self.basis
         if self.denominator:
             spec["denominator"] = self.denominator
+        if self.display_unit:
+            spec["display_unit"] = self.display_unit
         return spec
 
 
@@ -178,7 +187,7 @@ def nearest(cues, start, end, before=175, after=65):
     return next((value for value, begin, _ in cues if 0 <= begin - end <= after), "")
 
 
-def page_groups(lines, middle, width):
+def page_groups(lines, middle, width, asymmetric=False):
     def split(words):
         left = [w for w in words if w["x1"] <= middle]
         right = [w for w in words if w["x0"] >= middle]
@@ -192,7 +201,16 @@ def page_groups(lines, middle, width):
                 and right[-1]["x1"] - right[0]["x0"] >= width * .14)
 
     if sum(bool(across(words)) for words in lines) < 6:
-        return [lines]
+        if not asymmetric:
+            return [lines]
+        lanes = [[], []]
+        for words in lines:
+            for values, row in zip(lanes, split(words), strict=True):
+                if (len(row) >= 6 and row[-1]["x1"] - row[0]["x0"] >= width * .23
+                        and (len(row) == len(words) or across(words))):
+                    values.append(row[0]["top"])
+        if not all(len(lane) >= 6 for lane in lanes) or min(map(max, lanes)) - max(map(min, lanes)) < 90:
+            return [lines]
     columns = [[], [], []]
     for words in lines:
         left, right = split(words)
@@ -225,25 +243,29 @@ def outside_tables(word, boxes):
     return not any(x0 <= x <= x1 and top <= y <= bottom for x0, top, x1, bottom in boxes)
 
 
-def prose_blocks(pages, tables, recovered_boxes):
+def prose_blocks(pages, tables, recovered_boxes, structured=False):
     table_boxes = recognized_table_boxes(tables)
+    references = False
+    restart = None
     for number, page in enumerate(pages.pdf.pages, start=1):
         lines = [words for _, words in pages.lines(number)]
-        groups = page_groups(lines, (page.bbox[0] + page.bbox[2]) / 2, page.width)
-        references = False
+        groups = page_groups(lines, (page.bbox[0] + page.bbox[2]) / 2, page.width, asymmetric=structured)
         for group in groups:
-            if references:
-                break
             section, role, buffer, previous = "body", "body", [], None
             for line in group:
                 words = [word for word in line if outside_tables(word, table_boxes[number] + recovered_boxes[number])]
                 if not words:
                     continue
                 text = normalize(" ".join(word["text"] for word in words))
+                if references:
+                    if not APPENDIX.match(text) or restart == number:
+                        continue
+                    references = False
                 if REFERENCES.fullmatch(text):
                     if buffer and role != "table_caption":
                         yield number, role, buffer
                     references = True
+                    restart = number
                     break
                 top = min(word["top"] for word in words)
                 height = max(word["bottom"] - word["top"] for word in words)
@@ -268,8 +290,64 @@ def prose_blocks(pages, tables, recovered_boxes):
             else:
                 if buffer and role != "table_caption":
                     yield number, role, buffer
-        if references:
-            break
+            if references and not structured:
+                return
+
+
+COUNT_WORD = r"(?:examples?|instances?|samples?|problems?|items?|questions?|images?)"
+AFTER_COUNT = re.compile(
+    rf"^\s*(?:{COUNT_WORD}\s+)?(?:in\s+(?:the\s+)?|for\s+)?(?P<split>train(?:ing)?|test(?:ing)?|validation|dev)"
+    rf"(?=\s*(?:[.,;)]|$)|\s+(?:set|split|subset|{COUNT_WORD}|data))", re.I)
+BEFORE_COUNT = re.compile(
+    r"\b(?P<split>train(?:ing)?|test(?:ing)?|validation|dev)\s+(?:data(?:set)?|set|split|portion)\b"
+    r"[^.;!?\d]{0,55}(?:contains?|com\s*-?\s*prises?|has|includes?|consists? of|of|:)\s*$", re.I)
+SUBSET_COUNT = re.compile(r"\b(?:subsampl\w*|randomly (?:sample|select)|filtered|held[- ]out subset)\b", re.I)
+
+
+def count_links(blocks, bands):
+    rows = defaultdict(list)
+    aliases = {}
+    for band, counts in split_table_counts(bands):
+        for name, split, cell in counts:
+            value = total_cell(cell)
+            if not value:
+                continue
+            dataset = data_id(name)
+            aliases[name.casefold()] = dataset
+            context = f"Table {band.number} · {name} / {split} · {band.title[:160]}"
+            rows[dataset, split].append(Mention("table", COUNT_METRIC, split, context, value, region(value),
+                                                dataset=dataset, table_id=band.number, split=split))
+    if not aliases:
+        return
+    label = re.compile(r"(?<![\w-])(?:" + "|".join(map(re.escape, sorted(aliases, key=len, reverse=True)))
+                       + r")(?![\w-])", re.I)
+    for page, role, words in blocks:
+        text, spans = indexed_words(words)
+        mentions = list(label.finditer(text))
+        if not mentions:
+            continue
+        for a, b, word in spans:
+            printed = total_cell(cell_from([word], Cell, page))
+            if not printed:
+                continue
+            source = next((m for m in reversed(mentions) if 0 <= a - m.end() <= 340), None)
+            if source is None:
+                continue
+            before = text[max(source.start(), a - 95):a]
+            after = text[b:b + 65]
+            split = AFTER_COUNT.match(after) or BEFORE_COUNT.search(before)
+            if not split or APPROXIMATE.search(before) or SUBSET_COUNT.search(before.rsplit(".", 1)[-1]):
+                continue
+            kind = split_name(split["split"])
+            dataset = aliases[source[0].casefold()]
+            options = rows[dataset, kind]
+            if not options:
+                continue
+            supporting = text[max(source.start(), a - 105):b + 55]
+            left = Mention(role, COUNT_METRIC, kind, supporting, printed, region(printed),
+                           dataset=dataset, split=kind)
+            for right in options:
+                yield left, right
 
 
 def numeric_spans(tokens):
@@ -624,7 +702,8 @@ def compatible(left, right):
             "metric": COUNT_METRIC, "shared_model": left.model if left.model == right.model else "",
             "model_family": "", "shared_dataset": left.dataset, "shared_pretraining": "",
             "shared_terms": [left.split] if left.split and left.split == right.split else [],
-            "review_reasons": ["count_scope", "count_model_scope"] if model_scope else ["count_scope"],
+            "review_reasons": list(left.scope_notes) + (["count_scope", "count_model_scope"]
+                                                        if model_scope else ["count_scope"]),
         }
     same_model = left.model and left.model == right.model
     same_dataset = left.dataset and left.dataset == right.dataset
@@ -690,11 +769,125 @@ def location(mention):
 
 def scope_anchor(left, right, evidence):
     """Return the occurrence whose model or training scope needs selection."""
+    if "table_scope" in evidence["review_reasons"]:
+        return left, right
     if evidence["model_family"]:
         return (left, right) if left.model == family(left.model) else (right, left)
     if "pretraining_unspecified" in evidence["review_reasons"]:
         return (right, left) if left.pretraining else (left, right)
     return None
+
+
+def scoped_vision_links(pages, blocks, bands):
+    cells = list(vision_table_cells(bands))
+    if not cells:
+        return
+    families = {family(item.model) for item in cells}
+    names = sorted({item.model for item in cells} | families, key=lambda name: (-len(name), name))
+    identity = re.compile(r"(?<![\w-])(?:" + "|".join(map(re.escape, names)) + r")s?(?![\w-])", re.I)
+    first_page = pages.lines(1)
+    title = " ".join(line_text(words) for y, words in first_page if y < 135)
+    abstract_at = next((y for y, words in first_page if ABSTRACT.fullmatch(line_text(words))), None)
+    intro_at = next((y for y, words in first_page if NUMBERED_INTRO.match(line_text(words))), None)
+    paper_families = {family(m[0].casefold().removesuffix("s")) for m in identity.finditer(title)} & families
+    paper_model = next(iter(paper_families)) if len(paper_families) == 1 else ""
+    anchors = defaultdict(list)
+    for page, role, words in blocks:
+        text, spans = indexed_words(words)
+        hits = list(metric_hits(text))
+        hits.extend(("mIoU", hit.start(), hit.end(), hit[0]) for hit in VISION_METRICS["mIoU"].finditer(text))
+        tokens = [(normalize(word["text"]), start, end, word) for start, end, word in spans]
+        numbers = list(numeric_spans(tokens))
+        named = list(identity.finditer(text))
+        for start, end, value_words, parsed in numbers:
+            picked = pick_metric(text, start, end, hits, numbers)
+            if not picked or picked[0] not in (*VISION_METRICS, "accuracy"):
+                continue
+            amount, negative, unit = parsed
+            if negative or not 0 < amount <= 100 or unit not in ("%", "") or amount < 1:
+                continue
+            if line_text(value_words).startswith("+") or not unit and amount == amount.to_integral_value():
+                continue
+            left, right = sentence_bounds(text, start, end)
+            before = text[max(left, start - 115):start]
+            after = text[end:end + 32]
+            if (COMPARATIVE.search(before) or REF_NUMBER.search(before) or COUNT_SUFFIX.match(after)
+                    or (line_text(value_words).startswith("(") and
+                        re.search(r"\b(?:prev(?:ious)? best|surpass\w*)\b", before, re.I))
+                    or re.match(r"\s+(?:higher|lower|better|worse|faster|slower)\b", after, re.I)):
+                continue
+            if (not unit and page > 1 and not re.search(
+                    r"\b(?:obtain\w*|achiev\w*|reach\w*|attain\w*|scor\w*|result\w*|accuracy|mIoU)\b",
+                    before, re.I)):
+                continue
+            candidates = [m for m in named if max(0, start - 260) <= m.start() < min(start, right)]
+            chosen = candidates[-1][0].casefold() if candidates else paper_model
+            chosen = chosen if chosen in names else chosen.removesuffix("s")
+            if not chosen:
+                continue
+            context = text[max(0, start - 180):min(len(text), end + 105)]
+            local = text[max(left, start - 105):min(right, end + 70)]
+            datasets = dataset_names(local)
+            metric, cue = picked
+            if metric == "mIoU":
+                dataset = "ade20k" if any(d[0] == "ade20k" for d in datasets) or re.search(
+                    r"\bval(?:idation)?\s+(?:set|split)\b", local, re.I) else ""
+            else:
+                evaluation = [d[0] for d in datasets if d[0] in {"imagenet", "ade20k", "mscoco"}]
+                dataset = next(iter(evaluation), "")
+                if metric == "accuracy":
+                    if chosen in families or not re.search(r"\baccuracy of\s*$", before, re.I):
+                        continue
+                    metric = "top-1 accuracy"
+            if not dataset and chosen in families:
+                continue
+            opposite = [item for item in cells if item.metric == metric and
+                        (item.model == chosen or family(item.model) == chosen)
+                        and (not dataset or dataset == item.dataset)]
+            if not opposite:
+                continue
+            size = re.search(r"\b(?:resolution|image size|input size)(?:\s+of)?\s+([1-9][0-9]{2})\b", before, re.I)
+            trained = re.search(r"\bImageNet[- ]?(1k|21k|22k)\s+pre[- ]?training\b", before, re.I)
+            training = data_id("ImageNet" + trained[1]) if trained else ""
+            opposite = [item for item in opposite if (not size or not item.input_size or item.input_size == size[1])
+                        and (not training or not item.training or item.training == training)]
+            if not opposite:
+                continue
+            value = cell_evidence(value_words, page, parsed)
+            source_role = role
+            if (page == 1 and abstract_at is not None and intro_at is not None
+                    and abstract_at < value["bbox"][1] < intro_at and value["bbox"][2] < pages.pdf.pages[0].width / 2):
+                source_role = "abstract"
+            lhs = Mention(source_role, metric, cue, context, value, region(value), chosen, dataset, pretraining=training)
+            anchors[metric, family(chosen)].append((lhs, {item.cell for item in opposite}))
+            for item in opposite:
+                magnitude, _, unit = scalar(item.cell.text)
+                printed = {**asdict(item.cell), "value": str(magnitude), "unit": unit}
+                row = f"Table {item.band.number} · {item.row_label} / {item.heading} · {item.band.title[:125]}"
+                rhs = Mention("table", metric, item.heading, row, printed, region(printed), item.model, item.dataset,
+                              pretraining=item.training, table_id=item.band.number)
+                reasons = ["hierarchical_header"]
+                if len(opposite) > 1 or chosen != item.model or (item.training and not training):
+                    reasons.append("table_scope")
+                yield 14, lhs, rhs, {
+                    "metric": metric, "shared_model": chosen if chosen == item.model else "",
+                    "model_family": family(item.model) if chosen != item.model else "",
+                    "shared_dataset": dataset, "shared_pretraining": training if training == item.training else "",
+                    "shared_terms": [term for term in (item.heading, item.partition, item.input_size) if term],
+                    "review_reasons": reasons,
+                }
+    for (metric, model), mentions in anchors.items():
+        abstracts = [(a, rows) for a, rows in mentions if a.role == "abstract"]
+        body = [(b, rows) for b, rows in mentions if b.role == "body" and b.model != model]
+        for (left, lr), (right, rr) in product(abstracts, body):
+            if (left.model not in {model, right.model} or not lr & rr
+                    or not left.dataset or (right.dataset and right.dataset != left.dataset)):
+                continue
+            yield 12, left, right, {
+                "metric": metric, "shared_model": left.model if left.model == right.model else "",
+                "model_family": model if left.model != right.model else "", "shared_dataset": left.dataset,
+                "shared_pretraining": "", "shared_terms": [], "review_reasons": ["table_scope"],
+            }
 
 
 def improvement_mention(role, item, cell, cue):
@@ -706,12 +899,101 @@ def improvement_mention(role, item, cell, cue):
     return Mention(role, metric, item.metric, context, value, region(value), basis=basis)
 
 
+AVERAGE_CUE = re.compile(r"\b(?:averag(?:e|ing|ed)|mean|on average)\b", re.I)
+BASELINE_CUE = re.compile(r"\b(?:strongest|best)(?:\s+(?:evaluated|competing))?\s+baseline\b|"
+                          r"\bbase model\b", re.I)
+
+
+def average_links(pages, blocks, bands):
+    tables = defaultdict(list)
+    for item in aggregate_table_cells(bands):
+        tables[item.method.casefold()].append(item)
+    if not tables:
+        return
+    named = re.compile(r"(?<![\w-])(?:" + "|".join(map(re.escape, sorted(tables, key=len, reverse=True)))
+                       + r")(?![\w-])", re.I)
+    metric = "average relative improvement"
+    intro_at = next((y for y, words in pages.lines(1) if NUMBERED_INTRO.match(line_text(words))), None)
+    settings_by_method = {name: {item.setting for item in values if item.setting} for name, values in tables.items()}
+    for page, role, words in blocks:
+        text, spans = indexed_words(words)
+        names = list(named.finditer(text))
+        if not names:
+            continue
+        tokens = [(normalize(word["text"]), a, b, word) for a, b, word in spans]
+        for start, end, value_words, parsed in numeric_spans(tokens):
+            if parsed[2] != "%":
+                continue
+            left, right = sentence_bounds(text, start, end)
+            local = text[max(left, start - 240):min(right, end + 135)]
+            a = max(left, start - 240)
+            prox = text[max(left, start - 38):min(right, end + 55)]
+            if not AVERAGE_CUE.search(prox) or APPROXIMATE.search(text[max(left, start - 22):start]):
+                continue
+            basis = next((m for m in BASIS["relative_change"].finditer(local)
+                          if abs(a + m.start() - end) <= 62 or abs(a + m.end() - start) <= 62), None)
+            sources = [m for m in names if a <= m.start() < start]
+            if not basis or not sources:
+                continue
+            method = sources[-1][0].casefold()
+            target = local[:max(0, start - a)]
+            if re.search(r"\b(?:ranges?|from|between)\s*$", target, re.I) or re.match(
+                    r"\s*(?:[-–—]|to\s+)[+-]?\d", text[end:end + 12], re.I):
+                continue
+            references = re.findall(r"\bTable\s+([A-Z]?\d+)\b", text[max(0, start - 165):start], re.I)
+            choices = []
+            settings = {setting for setting in settings_by_method[method] if
+                        re.search(rf"\b{re.escape(setting)}\b", target, re.I)}
+            baseline = BASELINE_CUE.search(local)
+            for item in tables[method]:
+                delta = DELTA_ROW.match(normalize(item.basis.text))
+                if delta and (not baseline or not re.search(r"strongest|best", baseline[0], re.I)):
+                    continue
+                defined = BASELINE_CUE.search(item.band.title)
+                if baseline and defined and ("base model" in baseline[0].casefold()) != (
+                        "base model" in defined[0].casefold()):
+                    continue
+                if references and item.band.number not in {n.upper() for n in references}:
+                    continue
+                if settings and item.setting and item.setting not in settings:
+                    continue
+                choices.append((item, baseline))
+            if not choices:
+                continue
+            cue = cell_from(words_at(spans, a + basis.start(), a + basis.end()), Cell, page)
+            left_basis = {"page": cue.page, "quote": normalize(cue.text), "within": list(cue.bbox)}
+            printed = cell_evidence(value_words, page, parsed)
+            source_role = "abstract" if page == 1 and intro_at and printed["bbox"][1] < intro_at else role
+            lhs = Mention(source_role, metric, cue.text, local, printed, region(printed), method, basis=left_basis)
+            for item, baseline in choices:
+                cell = item.cell
+                magnitude, negative, _ = scalar(cell.text)
+                value = {**asdict(cell), "value": str(magnitude.copy_negate() if negative else magnitude), "unit": item.unit}
+                other_basis = {"page": item.basis.page, "quote": normalize(item.basis.text), "within": list(item.basis.bbox)}
+                context = f"Table {item.band.number} · {item.row} · {item.band.title[:160]}"
+                rhs = Mention("table", metric, item.basis.text, context, value, region(value), method,
+                              basis=other_basis, table_id=item.band.number, display_unit=item.unit)
+                reasons = ["average_scope"]
+                if len(choices) > 1:
+                    reasons.append("table_scope")
+                yield 21, lhs, rhs, {
+                    "metric": metric, "shared_model": method, "model_family": "", "shared_dataset": "",
+                    "shared_pretraining": "", "shared_terms": [item.setting] if item.setting else [],
+                    "comparison_scope": baseline[0] if baseline else "", "review_reasons": reasons,
+                }
+
+
 def propose(pages, tables):
     buckets = defaultdict(lambda: defaultdict(list))
     counts = dict.fromkeys(ROLE_ORDER, 0)
     seen = set()
     recovered, regions = recovered_tables(pages, tables)
     blocks = list(prose_blocks(pages, tables, regions))
+    bands = list(table_bands(pages))
+    structured_regions = defaultdict(list, {n: boxes.copy() for n, boxes in regions.items()})
+    for band in bands:
+        structured_regions[band.page].append(band.bbox)
+    structured = list(prose_blocks(pages, tables, structured_regions, structured=True))
     for mention in chain(prose_mentions(blocks), table_mentions(tables), recovered,
                          count_table_mentions(pages, tables)):
         identity = (mention.role, location(mention), mention.metric)
@@ -733,6 +1015,24 @@ def propose(pages, tables):
                 if evidence:
                     score, details = evidence
                     ranked.append((score, left, right, details))
+    def derived_counts():
+        for left, right in count_links(structured, bands):
+            score, evidence = compatible(left, right)
+            yield score + 13, left, right, evidence
+
+    existing = {(location(left), location(right), left.metric) for _, left, right, _ in ranked}
+    for score, left, right, evidence in chain(derived_counts(), scoped_vision_links(pages, structured, bands),
+                                              average_links(pages, structured, bands)):
+        signature = (location(left), location(right), left.metric)
+        if signature in existing:
+            continue
+        ranked.append((score, left, right, evidence))
+        existing.add(signature)
+        for mention in (left, right):
+            identity = (mention.role, location(mention), mention.metric)
+            if identity not in seen:
+                counts[mention.role] += 1
+                seen.add(identity)
     ordered_pairs = set()
     for role, item in relative_links(pages, blocks):
         left = improvement_mention(role, item, item.body, item.body_basis)
