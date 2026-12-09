@@ -604,6 +604,41 @@ ET
         self.assertEqual(candidate["left"]["value"]["value"], "38.02")
         self.assertEqual(candidate["evidence"]["shared_class_count"], 59)
 
+    def test_discovery_reads_open_header_and_uses_backbone_order(self):
+        source = self.root / "parallel.pdf"
+        positioned_fixture(source, """0.8 w
+42 316 m 352 316 l S
+42 236 m 352 236 l S
+BT /F1 8 Tf
+1 0 0 1 46 458 Tm (1. Introduction) Tj
+1 0 0 1 46 430 Tm (On ADE20K, Model-X7 achieves 62.5% and 50.1% mIoU for single-scale inference) Tj
+1 0 0 1 46 418 Tm (on R50 and Swin-T backbones, respectively.) Tj
+1 0 0 1 46 375 Tm (Table 1. Semantic segmentation on ADE20K.) Tj
+1 0 0 1 49 338 Tm (Method) Tj
+1 0 0 1 144 338 Tm (Backbone) Tj
+1 0 0 1 211 338 Tm (mIoU) Tj
+1 0 0 1 293 338 Tm (mIoU) Tj
+1 0 0 1 214 327 Tm (s.s.) Tj
+1 0 0 1 295 327 Tm (m.s.) Tj
+1 0 0 1 48 295 Tm (Model-X7 (ours)) Tj
+1 0 0 1 144 295 Tm (R50) Tj
+1 0 0 1 212 295 Tm (50.1) Tj
+1 0 0 1 294 295 Tm (62.5) Tj
+1 0 0 1 48 273 Tm (Model-X7 (ours)) Tj
+1 0 0 1 144 273 Tm (Swin-T) Tj
+1 0 0 1 212 273 Tm (62.5) Tj
+1 0 0 1 294 273 Tm (64.0) Tj
+ET
+""")
+        done = self.cli("discover-links", source, "--json")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        result = json.loads(done.stdout)
+        self.assertEqual(result["scope_groups"], [])
+        self.assertEqual({(c["evidence"]["shared_backbone"], c["evidence"]["shared_evaluation_scale"],
+                           c["left"]["value"]["value"], c["right"]["value"]["value"])
+                          for c in result["candidates"]},
+                         {("r50", "single-scale", "62.5", "50.1"), ("swin-t", "single-scale", "50.1", "62.5")})
+
     @unittest.skipUnless(importlib.util.find_spec("mcp"), "install the MCP extra")
     def test_mcp_stdio_compare_and_root(self):
         from jsonschema import Draft202012Validator

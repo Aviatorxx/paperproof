@@ -67,6 +67,39 @@ def numeric_tail(lines, rules, top):
     return []
 
 
+def opening_headers(crop, edge, caption_bottom):
+    """Recover a header above the first rule under a top caption."""
+    prior = [(y, words) for y, words in crop if words and max(caption_bottom, edge - 32) <= y < edge]
+    markers = [i for i, (_, row) in enumerate(prior) if len(row) >= 3
+               and any(MODEL_HEADING.fullmatch(w["text"]) for w in row[:4])]
+    if not markers:
+        return []
+    anchor = markers[-1]
+    first = anchor
+    while first > max(0, anchor - 2) and prior[first][0] - prior[first - 1][0] <= 13:
+        first -= 1
+    header = prior[first:]
+    if not any(VISION_METRICS["mIoU"].search(line_text(words)) for _, words in header):
+        return []
+    return header
+
+
+def continued_numeric_rows(crop, end, next_caption):
+    """Allow an open footer when rows continue uninterrupted past an internal rule."""
+    continuation = []
+    previous = end
+    for top, words in crop:
+        if top < end or not words:
+            continue
+        if top >= next_caption or top - previous > 18:
+            break
+        if len(words) < 4 or sum(scalar(w["text"]) is not None for w in words) < 2:
+            break
+        continuation.append((top, words))
+        previous = top
+    return continuation
+
+
 def table_bands(pages):
     for n, page in enumerate(pages.pdf.pages, 1):
         lines = pages.lines(n)
@@ -105,13 +138,20 @@ def table_bands(pages):
                 body = [(top, row) for top, row in crop if row and body_start <= top < end]
                 if not body:
                     continue
+                header = opening_headers(crop, start, cap["bottom"]) if not above else []
                 caption_words = [w for top, row in lines if y - 3 <= top < (y + 23 if above else start)
                                  for w in row if min(left - 2, x - 1) <= word_center(w) <= right + 5]
                 title = re.sub(r"(?<=\w)-\s+(?=[a-z])", "", line_text(caption_words))
+                if header and near_captions and SEGMENTATION_DATASET.search(title):
+                    more = continued_numeric_rows(crop, end, fence)
+                    if more:
+                        body.extend(more)
+                        end = max(w["bottom"] for w in more[-1][1]) + 1
                 occupied.append((left, start, right, end))
+                stop = page.bbox[3] if above else header[0][0] if header else start
                 yield TableBand(n, match[1].upper(), title or (match[2] or match[3]),
-                                (left - 2, body_start, right + 2, end), body,
-                                caption_block(lines, cap, left, right, page.bbox[3] if above else start))
+                                (left - 2, header[0][0] if header else body_start, right + 2, end), header + body,
+                                caption_block(lines, cap, left, right, stop))
                 break
 
 
@@ -240,7 +280,8 @@ VISION_METRICS = {
 MODEL_HEADING = re.compile(r"\b(?:model|method|network|backbone)\b", re.I)
 MODEL_ID = re.compile(r"[A-Za-z][A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)+(?:[./][A-Za-z0-9]+)*")
 TRAIN_BLOCK = re.compile(r"\bImageNet[- ]?(1k|21k|22k)\s+(?:pre[- ]?)?trained\b", re.I)
-SEGMENTATION_DATASET = re.compile(r"\b(?:ADE20K|Cityscapes|PASCAL[- ]Context|COCO[- ]Stuff(?:[- ]10K)?)\b", re.I)
+SEGMENTATION_DATASET = re.compile(r"\b(?:ADE20K|Cityscapes|PASCAL[- ]Context|"
+                                  r"COCO[- ]Stuff(?:[- ](?:10K|164K))?|COCO\s+val2017)\b", re.I)
 SCALE_HEADER = re.compile(r"(?<![\w-])\(?\+?(s\.?s\.?|m\.?s\.?|single[- ]scale|multi[- ]scale)"
                           r"(?:\s*\+\s*flip)?\)?\*?(?![\w-])", re.I)
 CLASS_SCOPE = re.compile(r"\b([1-9][0-9]{1,2})[ -]+class(?:es)?\b", re.I)
@@ -319,6 +360,9 @@ def metric_header(rows, index, run):
                 nearby = [w for top, row in rows[index + 1:index + 4] for w in row
                           if top - rows[index][0] <= 15 and abs(word_center(w) - x) <= 13
                           and SCALE_HEADER.fullmatch(w["text"])]
+                units = [w for top, row in rows[index:index + 4] for w in row
+                         if top - rows[index][0] <= 15 and abs(word_center(w) - x) <= 17
+                         and w["text"] == "(%)"]
                 modes = {scale_name(m[1]) for m in SCALE_HEADER.finditer(line_text(core + nearby))}
                 suffix = re.match(r"\s*[-–]?\s*" + SCALE_HEADER.pattern, text[stop:], re.I)
                 if suffix:
@@ -329,6 +373,7 @@ def metric_header(rows, index, run):
                 if len(modes) == 1:
                     scale = modes.pop()
                     group.extend(nearby)
+                group.extend(w for w in units if w not in group)
                 if class_count and group:
                     x = (min(w["x0"] for w in core + group) + max(w["x1"] for w in core + group)) / 2
             result.append(MetricHeading(metric, x, line_text(group + core), scale, class_count))
@@ -366,7 +411,8 @@ def paired_segmentation_columns(heading, rows, start, end, title):
         yield column, dataset
 
 
-OWNED_MODEL = re.compile(r"^([A-Za-z][\w /.-]{0,55}?)\s*[#†‡]*\s*\(\s*(?:([^,)]{1,24}),\s*)?ours\s*\)", re.I)
+OWNED_MODEL = re.compile(r"^([A-Za-z][\w+ /.-]{0,55}?)\s*[#†‡]*\s*\(\s*(?:([^,)]{1,24}),\s*)?ours\s*\)", re.I)
+COMPOSITE_METHOD = re.compile(r"^([A-Za-z][\w-]+)[†‡*#]*(?:\s*\[\d+\])?\s*\+\s*([A-Za-z][\w-]+)[†‡*#]*(?=\s|$)")
 STEP_ROW = re.compile(r"^[\w-]+\s*\(\s*(?:step\s+([1-9]\d*)|([1-9]\d*)\s+(?:sampling\s+)?steps?)\s*\)", re.I)
 
 
@@ -386,6 +432,9 @@ def model_row(rows, index, first_metric, backbone_x, segmentation):
                 if lead and DATA_LABEL.fullmatch(tail):
                     return lead[0], key(tail), line_text(above + prefix + below)
         label = line_text(prefix)
+        composite = COMPOSITE_METHOD.match(label)
+        if composite and (OWNED_MODEL.match(label) or not re.match(r"\s*\[\d+\]", label[composite.end():])):
+            return composite[2], key(composite[1]), label
         owned = OWNED_MODEL.match(label)
         if owned:
             return owned[1], key(owned[2] or ""), label
@@ -448,7 +497,8 @@ def vision_table_cells(bands):
                                and abs(word_center(w) - input_pos) <= 8
                                and re.fullmatch(r"[1-9][0-9]{2}(?:[²2])?", w["text"])), "")
             backbone = next((m[0].casefold() for w in row if backbone_x is not None
-                             and abs(w["x0"] - backbone_x) <= 24 and (m := MODEL_ID.match(w["text"]))), "")
+                             and abs(w["x0"] - backbone_x) <= 24 and
+                             (m := (MODEL_ID.match(w["text"]) or re.fullmatch(r"R\d{2,3}", w["text"], re.I)))), "")
             owned = bool(OWNED_MODEL.match(prefix)) or "(ours)" in prefix.casefold()
             step_label = STEP_ROW.match(prefix) if segmentation else None
             inference_steps = int(step_label[1] or step_label[2]) if step_label else None
@@ -474,6 +524,66 @@ def vision_table_cells(bands):
             for indistinguishable in row_results.values():
                 if len(indistinguishable) == 1:
                     yield indistinguishable[0]
+
+
+MEAN_ACCURACY = re.compile(r"\b(?:mean|average|ave\.)\s+acc(?:uracy)?\.?(?!\w)", re.I)
+FGVC_COLUMNS = re.compile(r"\b(?:CUB|NABirds|Oxford|Stanford)\b", re.I)
+IMAGENET_PRETRAIN = re.compile(r"\bImageNet[- ]*\s*(1k|21k|22k)\b", re.I)
+
+
+def fgvc_mean_cells(bands):
+    """Read the mean accuracy column of an FGVC comparison."""
+    for band in bands:
+        caption = line_text(band.caption_words) or band.title
+        title_scope = re.search(r"\bFGVC\b", caption, re.I)
+        header = [(top, row) for top, row in band.lines if top - band.lines[0][0] <= 55]
+        center = None
+        heading = ""
+        for index, (top, row) in enumerate(header):
+            text, spans = indexed_words(row)
+            upper = header[index - 1][1] if index else ()
+            scores = list(MEAN_ACCURACY.finditer(text))
+            fine_grained = len(set(FGVC_COLUMNS.findall(line_text([*upper, *row])))) >= 3
+            if not (title_scope or fine_grained):
+                continue
+            fgvc = next((w for w in [*upper, *row] if w["text"].casefold() == "fgvc"), None)
+            if fgvc and scores:
+                scores = [min(scores, key=lambda m: abs(word_center(fgvc) - word_center(words_at(spans, *m.span())[0])))]
+            if len(scores) == 1:
+                match = scores[0]
+                words = words_at(spans, *match.span())
+                center = (words[0]["x0"] + words[-1]["x1"]) / 2
+                heading = "FGVC " + match[0] + (" (%)" if text[match.end():].lstrip().startswith("(%)") else "")
+                break
+            if fine_grained:
+                stacked = [w for w in row if re.fullmatch(r"Acc\.?", w["text"], re.I) and
+                           any(v["text"].casefold() == "mean" and abs(word_center(v) - word_center(w)) <= 10 for v in upper)]
+                if len(stacked) == 1:
+                    center = word_center(stacked[0])
+                    heading = "FGVC Mean Acc" + (" (%)" if any(w["text"] == "(%)" and
+                                                               abs(word_center(w) - center) <= 10 for w in row) else "")
+                    break
+        if center is None:
+            continue
+        setting = IMAGENET_PRETRAIN.search(caption)
+        training = image_training(setting)
+        for y, row in band.lines:
+            if y <= top:
+                continue
+            text = line_text(row)
+            block = IMAGENET_PRETRAIN.search(text)
+            if block and re.search(r"\bpre[- ]?train\w*\b", text, re.I):
+                training = image_training(block)
+            owned = OWNED_MODEL.match(text)
+            measures = [w for w in row if abs(word_center(w) - center) <= 11 and
+                        (value := scalar(w["text"])) and value[2] in ("", "%") and 0 <= value[0] <= 100]
+            if owned and len(measures) == 1:
+                yield MetricCell(band, "mean accuracy", owned[1].casefold(), "fgvc", "", training, owned[0],
+                                 heading, cell_from(measures, Cell, band.page), "", owned=True)
+
+
+def image_training(match):
+    return "imagenet" + (match[1].lower() if match[1].lower() != "1k" else "") if match else ""
 
 
 AVERAGE_GAIN = re.compile(r"\b(?:avg\.?|average|mean)\s+rel(?:\.|ative)?\s+(?:gain|improv(?:ement)?\.?)\b", re.I)

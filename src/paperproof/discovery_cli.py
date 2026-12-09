@@ -189,7 +189,7 @@ def write_candidates(pdf, source, output, stage, result):
             value = mention["value"]
             role = ROLES[mention["role"]]
             cell = Cell(value["text"], value["page"], value["bbox"])
-            scope = " · ".join(escape(mention[f]) for f in ("model", "dataset", "pretraining", "evaluation_scale",
+            scope = " · ".join(escape(mention[f]) for f in ("model", "backbone", "dataset", "pretraining", "evaluation_scale",
                                                             "configuration", "split") if mention.get(f))
             if mention.get("class_count"):
                 scope += f' · {mention["class_count"]} 类'
@@ -206,6 +206,8 @@ def write_candidates(pdf, source, output, stage, result):
             why.append(f'数据集 {evidence["shared_dataset"]}')
         if evidence.get("shared_class_count"):
             why.append(f'类别数 {evidence["shared_class_count"]}')
+        if evidence.get("shared_backbone"):
+            why.append(f'骨干网络 {evidence["shared_backbone"]}')
         if evidence.get("shared_inference_steps"):
             why.append(f'推理 {evidence["shared_inference_steps"]} 步')
         if evidence.get("shared_pretraining"):

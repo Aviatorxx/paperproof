@@ -66,6 +66,7 @@
             "shared_evaluation_scale": {"enum": ["", "single-scale", "multi-scale"]},
             "shared_class_count": {"type": ["integer", "null"], "minimum": 2},
             "shared_inference_steps": {"type": ["integer", "null"], "minimum": 1},
+            "shared_backbone": {"type": "string"},
             "ordered_metrics": {"type": "array", "items": {"type": "string"}},
             "comparison_scope": {"type": "string"},
             "shared_terms": {"type": "array", "items": {"type": "string"}},
@@ -83,6 +84,7 @@
         "evaluation_scale": {"enum": ["", "single-scale", "multi-scale"]},
         "class_count": {"type": ["integer", "null"], "minimum": 2},
         "inference_steps": {"type": ["integer", "null"], "minimum": 1},
+        "backbone": {"type": "string"},
         "configuration": {"type": "string"}, "split": {"type": "string"},
         "value": {
           "type": "object", "required": ["text", "page", "bbox", "value", "unit"],
