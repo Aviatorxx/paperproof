@@ -472,7 +472,7 @@ ET
 
     def test_discovery_does_not_pair_multiscale_claim_with_same_single_scale_number(self):
         source = self.root / "scales.pdf"
-        positioned_fixture(source, """0.8 w
+        layout = """0.8 w
 42 323 m 352 323 l S
 42 288 m 352 288 l S
 42 244 m 352 244 l S
@@ -491,16 +491,21 @@ BT /F1 9 Tf
 1 0 0 1 213 269 Tm (62.5) Tj
 1 0 0 1 296 269 Tm (62.9) Tj
 ET
-""")
-        discovered = self.cli("discover-links", source, "--json")
-        self.assertEqual(discovered.returncode, 0, discovered.stderr)
-        result = json.loads(discovered.stdout)
-        hit, = result["candidates"]
-        self.assertEqual(result["scope_groups"], [])
-        self.assertEqual(hit["evidence"]["shared_evaluation_scale"], "multi-scale")
-        self.assertEqual(hit["right"]["value"]["value"], "62.9")
-        checked = self.cli("check-candidates", source, "--id", hit["id"], "--json")
-        self.assertEqual(json.loads(checked.stdout)["metrics"]["mismatched"], 1)
+"""
+        standalone = layout.replace("294 310 Tm (mIoU)", "294 310 Tm (+MS)").replace(
+            "1 0 0 1 214 299 Tm (SS) Tj\n1 0 0 1 297 299 Tm (MS) Tj\n", "")
+        for name, contents in (("stacked", layout), ("standalone scale", standalone)):
+            with self.subTest(name=name):
+                positioned_fixture(source, contents)
+                discovered = self.cli("discover-links", source, "--json")
+                self.assertEqual(discovered.returncode, 0, discovered.stderr)
+                result = json.loads(discovered.stdout)
+                hit, = result["candidates"]
+                self.assertEqual(result["scope_groups"], [])
+                self.assertEqual(hit["evidence"]["shared_evaluation_scale"], "multi-scale")
+                self.assertEqual(hit["right"]["value"]["value"], "62.9")
+                checked = self.cli("check-candidates", source, "--id", hit["id"], "--json")
+                self.assertEqual(json.loads(checked.stdout)["metrics"]["mismatched"], 1)
 
     def test_discovery_uses_class_order_instead_of_equal_numeric_scores(self):
         source = self.root / "classes.pdf"

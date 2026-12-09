@@ -293,7 +293,9 @@ def scale_name(label):
 
 def metric_header(rows, index, run):
     header = rows[max(run, index - 3):index + 1]
-    text, spans = indexed_words(rows[index][1])
+    words = rows[index][1]
+    text, spans = indexed_words(words)
+    standalone_scale = [w for w in words if re.fullmatch(r"\+\s*m\.?s\.?", w["text"], re.I)]
     class_words = []
     result = []
     for metric, pattern in VISION_METRICS.items():
@@ -319,16 +321,23 @@ def metric_header(rows, index, run):
                 modes = {scale_name(m[1]) for m in SCALE_HEADER.finditer(line_text(core + nearby))}
                 suffix = re.match(r"\s*[-–]?\s*" + SCALE_HEADER.pattern, text[stop:], re.I)
                 if suffix:
-                    modes.add(scale_name(suffix[1]))
-                    group.extend(w for w in words_at(spans, stop, stop + suffix.end()) if w not in core)
+                    suffix_words = words_at(spans, stop, stop + suffix.end())
+                    if not any(w in standalone_scale for w in suffix_words):
+                        modes.add(scale_name(suffix[1]))
+                        group.extend(w for w in suffix_words if w not in core)
                 if len(modes) == 1:
                     scale = modes.pop()
                     group.extend(nearby)
                 if class_count and group:
                     x = (min(w["x0"] for w in core + group) + max(w["x1"] for w in core + group)) / 2
             result.append(MetricHeading(metric, x, line_text(group + core), scale, class_count))
-    if any(w not in class_words and scalar(normalize(w["text"])) for w in rows[index][1]):
+    if any(w not in class_words and scalar(normalize(w["text"])) for w in words):
         return ()
+    plain = [h for h in result if h.metric == "mIoU" and not h.scale]
+    if len(plain) == 1 and len(standalone_scale) == 1:
+        word = standalone_scale[0]
+        if word_center(word) - plain[0].center >= 15:
+            result.append(MetricHeading("mIoU", word_center(word), word["text"], "multi-scale", plain[0].class_count))
     return result
 
 
