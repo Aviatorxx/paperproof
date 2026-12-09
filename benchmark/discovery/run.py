@@ -132,20 +132,21 @@ def audit_suite(root, work, gold_file, audits, baseline):
             assert missed == labels["missed"], (name, version, missed)
             for index in missed:
                 print(f"  missed: {paper['pairs'][index - 1]['claim']}")
-            for pair in paper.get("different_scope", ()):
-                assert not locate_reference(pair, result["candidates"] + options), (name, version, pair)
+            negative_hits = [index for index, pair in enumerate(paper.get("different_scope", ()), 1)
+                             if locate_reference(pair, result["candidates"] + options)]
+            assert negative_hits == labels.get("negative_controls_hit", []), (name, version, negative_hits)
             found = len(paper["pairs"]) - len(missed)
             other = sum(len(group["other_scope"]) for group in labels["scope_groups"].values())
             print(f"{name} {version}: {found}/{len(paper['pairs'])} references; "
                   f"{len(labels['wrong_scope'])} flat false alarms; "
                   f"{len(labels['flagged'])} flagged flat pairs; {len(labels['scope_groups'])} groups, "
-                  f"{len(options)} options ({other} wrong scope)")
+                  f"{len(options)} options ({other} wrong scope); {len(negative_hits)} negative controls emitted")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("workdir", type=Path)
-    parser.add_argument("--baseline", help="optional path to the separately installed v0.7.0 executable")
+    parser.add_argument("--baseline", help="optional path to the separately installed v0.8.0 executable")
     args = parser.parse_args()
     work = args.workdir.resolve()
     root = Path(__file__).resolve().parent
@@ -153,13 +154,16 @@ def main():
     livebench = work / "reference" / "livebench-v1.pdf"
     fetch("https://arxiv.org/pdf/2406.19314v1",
           "01a8592099e0fff9e63ddecf8659375b9aa0488fbbb07684f6f8390213e3230a", livebench)
-    audit = json.loads((root / "audit-v0.7.0.json").read_text(encoding="utf-8"))
-    totals = [lookup(work, name, classification) for name, classification in audit.items()]
+    original = json.loads((root / "audit-v0.7.0.json").read_text(encoding="utf-8"))
+    previous = json.loads((root / "audit-v0.8.0.json").read_text(encoding="utf-8"))
+    audits = json.loads((root / "audit-v0.9.0.json").read_text(encoding="utf-8"))
+    audits["0.8.0"].update(previous["0.8.0"])
+    totals = [lookup(work, name, audits["0.9.0"][name]) for name in original]
     print(f"Recovered {sum(matches for matches, _ in totals)}/{sum(total for _, total in totals)} manually linked pairs.")
-    audits = json.loads((root / "audit-v0.8.0.json").read_text(encoding="utf-8"))
     for folder, gold in (("prior-blind", "holdout-gold.json"), ("round-1", "blind-v0.8.0-gold.json"),
                          ("round-2", "confirmation-v0.8.0-gold.json"),
-                         ("final-blind", "transfer-v0.8.0-gold.json")):
+                         ("final-blind", "transfer-v0.8.0-gold.json"),
+                         ("v09-blind", "blind-v0.9.0-gold.json")):
         audit_suite(root, work / folder, gold, audits, args.baseline)
 
 

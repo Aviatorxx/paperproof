@@ -44,7 +44,7 @@ uv tool dir --bin
 To install the published wheel with MCP support, run the following command.
 
 ```bash
-uv tool install 'paperproof-cli[mcp] @ https://github.com/Aviatorxx/paperproof/releases/download/v0.8.0/paperproof_cli-0.8.0-py3-none-any.whl'
+uv tool install 'paperproof-cli[mcp] @ https://github.com/Aviatorxx/paperproof/releases/download/v0.9.0/paperproof_cli-0.9.0-py3-none-any.whl'
 ```
 
 Use the absolute path to `paperproof-mcp` from the directory printed above. Configure the client to start it with the shared manuscript directory as `--root`. For example, a client that accepts an `mcpServers` JSON configuration can use:

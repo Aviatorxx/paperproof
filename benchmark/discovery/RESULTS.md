@@ -1,47 +1,49 @@
 # Automatic discovery audit · 自动关联实测
 
-PaperProof v0.8.0 recovered **12/12** previously missed references on four papers and retained **9/9** links from the original five-paper regression. In the final independent three-paper blind batch, the frozen candidate recovered **3/6**, compared with **0/6** in v0.7.0. The final header correction retained all three links and reduced that batch's scope options from 42 to nine.
+PaperProof v0.9.0 recovered all three missed links from v0.8.0's final blind set and retained every previously located reference on the 19 replay PDFs. On three fresh PDFs, it located **4/10** pinned references, compared with **1/10** in v0.8.0. Scope options for a different claim fell from **52 to 19** on the fresh sample. Each version produced one incorrect flat pair.
 
-上轮四篇盲测转入回归后，12 组原漏报全部找回。更早一批五篇论文仍找回 9/9。第三批独立盲测在发布候选冻结后运行，找回 3/6，旧版为 0/6。发布前最后一次修正保留了这三组，把该批的范围选项从 42 个减到 9 个。
+v0.9.0 找回了上一版最后一批盲测的全部三组漏报。19 篇回归论文中，原已找到的关联全部保留。三篇新论文的盲测从 **1/10 提升至 4/10**，范围组中的错配选项从 **52 个降至 19 个**，普通候选误报仍为 1 条。
 
-## Release results · 发布版结果
+## Regression · 原样例回归
 
-| Suite | v0.7.0 found | v0.8.0 found | v0.8.0 missed | Flat false alarms | Flagged flat candidates | Scope groups / options / other-scope options |
+| Suite | PDFs | v0.8.0 found | v0.9.0 found | Missed | Flat false alarms | Flagged flat pairs | Scope groups / options / other-scope options |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Original regression | 5 | 9/9 | 9/9 | 0 | 0 | 58 | 4 / 17 / 13 |
+| Previous four-paper blind set | 4 | 12/12 | 12/12 | 0 | 0 | 7 | 11 / 46 / 35 |
+| v0.8 first blind batch, replayed | 3 | 12/17 | 12/17 | 5 | 0 | 23 | 3 / 9 / 6 |
+| v0.8 second blind batch, replayed | 4 | 9/12 | 9/12 | 3 | 0 | 9 | 0 / 0 / 0 |
+| v0.8 final blind batch, replayed | 3 | 3/6 | 6/6 | 0 | 0 | 6 | 4 / 10 / 6 |
+
+- **InternImage, p. 8 → p. 7.** The results name multi-scale testing and Mask2Former. Table 5 prints 62.5 for single-scale and 62.9 for multi-scale on that decoder row. The body is linked to the multi-scale cell. The abstract on p. 1 omits scale and decoder, so the correct p. 7 cell is one of four options. The InternImage-B claim on p. 7 also keeps its two scale options open. [Original PDF](https://openaccess.thecvf.com/content/CVPR2023/papers/Wang_InternImage_Exploring_Large-Scale_Vision_Foundation_Models_With_Deformable_Convolutions_CVPR_2023_paper.pdf#page=7)
+- **ACL 2024 long.643, p. 5 → p. 5.** Table 1's caption gives 768 examples selected from training to form the validation set. The validation cell renders as `768`, and its PDF text layer extracts as `0,768`. The count check resolves both occurrences to 768. [Original PDF](https://aclanthology.org/2024.acl-long.643.pdf#page=5)
+- **TransNeXt.** All three reference locations are retained. Scope options fell from nine to four, and other-scope options from six to two. The two new InternImage groups contribute four other-scope options, so the three-paper regression total remains six. [Original PDF](https://openaccess.thecvf.com/content/CVPR2024/papers/Shi_TransNeXt_Robust_Foveal_Visual_Perception_for_Vision_Transformers_CVPR_2024_paper.pdf#page=7)
+
+InternImage 正文的两处条件都有原文依据，摘要与 InternImage-B 正文仍需确认。ACL 样例的表注数字和表格数字位于同一页的两个独立位置。TransNeXt 原有范围组选项由 9 个减到 4 个，其中错配从 6 个降到 2 个。InternImage 新增待确认组含 4 个其他口径选项，所以三篇回归论文合计仍有 6 个。
+
+## Fresh blind test · 新一轮盲测
+
+The three source PDFs, 10 positive reference pairs and three equal-number negative controls were pinned before the rules changed in [the gold commit](https://github.com/Aviatorxx/paperproof/commit/e12273d). Both versions ran on the same bytes. The first run of [the frozen implementation](https://github.com/Aviatorxx/paperproof/commit/1202577) is the release result.
+
+| Paper | v0.8.0 found | v0.9.0 found | Missed | Flat false alarms | Flagged flat pairs | Scope groups / options / other-scope options |
 |---|---:|---:|---:|---:|---:|---:|
-| Earlier regression, five PDFs | 9/9 | 9/9 | 0 | 0 | 58 | 4 / 17 / 13 |
-| Previous release’s blind set, four PDFs | 0/12 | 12/12 | 0 | 0 | 7 | 11 / 46 / 35 |
-| First new batch, replay after fixes | 0/17 | 12/17 | 5 | 0 | 23 | 3 / 9 / 6 |
-| Second new batch, replay after fixes | 0/12 | 9/12 | 3 | 0 | 9 | 0 / 0 / 0 |
-| Third new batch, replay after a header correction | 0/6 | 3/6 | 3 | 0 | 3 | 3 / 9 / 6 |
+| MUSTER, arXiv v1, named UperFormer in the PDF | 0/2 | 1/2 | 1 | 0 | 0 | 2 / 4 / 3 |
+| SegViT, NeurIPS | 0/5 | 0/5 | 5 | 0 | 0 | 4 / 18 / 16 |
+| KILT-dialogue experimental split | 1/3 | 3/3 | 0 | 1 | 4 | 0 / 0 / 0 |
+| **v0.9.0 total** | **1/10** | **4/10** | **6** | **1** | **4** | **6 / 22 / 19** |
+| v0.8.0 on the same PDFs | 1/10 | | 9 | 1 | 2 | 2 / 54 / 52 |
 
-Every emitted flat candidate and every scope option was reviewed at a 500-result limit. A reference counts as found when both PDF locations and the claim scope agree, including a valid option pending user confirmation. A flat false alarm is a proposed pair for different claims. Scope options for other model, dataset, or experiment settings are counted separately. A flagged candidate can be a verified association that still requires a human decision. This audit measures the selected claims on the pinned files.
+- **MUSTER.** The p. 1 single-scale 50.18 is found among the options for Table 5 on p. 8. Multi-scale 51.8 is missed. The column layout leaves scale unresolved, causing the 51.8 claim to receive incorrect single-scale options. [Original PDF](https://arxiv.org/pdf/2211.13928v1)
+- **SegViT.** The five pinned links cover COCO-Stuff-10K and the 59- and 60-class PASCAL-Context protocols. All five are missed. The output does locate two separate ADE20K results among its review options, outside the ten pinned references. It also proposes unrelated backbone results and ADE20K options for a PASCAL-Context claim. [Original PDF](https://papers.neurips.cc/paper_files/paper/2022/file/20189b1aaa8edbb6d8bd6c1067ab5f3f-Paper-Conference.pdf)
+- **KILT-dialogue.** All three experimental split sizes are located from Appendix A to Table 7 on p. 8. The validation and test sets both contain 3,054 examples. Both equal-number cross-split controls and the SegViT cross-dataset control were excluded. The one flat false alarm in both versions reads “Cluster 5 test” on p. 10 as a MultiDoc2Dial test-set count and links it to 661 on p. 8. [Original PDF](https://aclanthology.org/2024.lrec-main.530.pdf#page=8)
 
-逐条检查了所有普通候选和范围选项。两处原页定位及统计口径都对上才计为找回，正确的范围选项仍需要人选定。普通候选中的错配计为误报，范围组里不同口径的选项单列。漏报分母是预先标注的参考关联。
+All emitted candidates and scope options were classified at a 500-result limit with no truncation. A pinned link counts as found when both physical PDF locations and the intended scope agree. A correct option in a scope group counts toward found and still requires a user choice. An incorrect pair outside a group counts as a flat false alarm even when flagged. The four flagged flat pairs in v0.9.0 include that false alarm. This evaluation measures a selected set of claims on the pinned PDFs.
 
-### Previous blind set · 上轮盲测回归
-
-- **ConvNeXt and Swin Transformer.** Recovery uses title, model, column header and training block evidence. ConvNeXt's 87.8 is on p. 7 in Table 1. Swin's 53.5 mIoU is on p. 7 in Table 3. The previously pinned coordinates were correct and two table numbers in the original gold labels were transcribed incorrectly. The original benchmark data is preserved. [Pinned locations](holdout-gold.json)
-- **Active-Prompt.** Finds the original GSM8K training count `7,473` in the discussion and `7473` in Table 6 on PDF p. 14. It keeps the 1,000-item subsample outside that link. [Original PDF](https://aclanthology.org/2024.acl-long.73.pdf#page=14)
-- **Lluna.** Links `4.26%` on PDF pp. 1, 2, and 7 to the mean relative gain row in Table 1 on p. 7. Confirmation checked value, unit and relative basis. [Original PDF](https://arxiv.org/pdf/2610.20526v1)
-
-### New blind batches · 新盲测
-
-| First run of each frozen candidate | Located | Missed | Flat false alarms | Flagged flat candidates | Scope groups / options |
-|---|---:|---:|---:|---:|---:|
-| [First batch](blind-v0.8.0-gold.json), [initial candidate](https://github.com/Aviatorxx/paperproof/commit/8d3dd28) | 8/17 | 9 | 5 | 20 | 10 / 35 |
-| [Second batch](confirmation-v0.8.0-gold.json), [ownership and scope fix](https://github.com/Aviatorxx/paperproof/commit/753c89e) | 0/12 | 12 | 2 | 2 | 0 / 0 |
-| [Third batch](transfer-v0.8.0-gold.json), [open-bottom and nested-header support](https://github.com/Aviatorxx/paperproof/commit/8b5b426) | 3/6 | 3 | 0 | 0 | 7 / 42 |
-
-- **First batch.** The preliminary coordinate-only tally was 9/17. One MCE pair had the right physical cell under an incorrect table label and was excluded from the strict tally. We fixed competing dataset names and caption ownership. The release replay recovered 8/8 ThinkSLM split counts and 4/6 MCE averages. It missed DeiT's three references and two MCE averages.
-- **Second batch.** Zero references were found on the first pass. The same two legacy false alarms linked training-budget percentages to accuracy. The release replay fixed the six nested split counts in AACL 2026 long.202, two defined gain-symbol pairs in VIP-MTL, and PVTv2's top-1 accuracy. Its abstract's identically printed top-1 error was excluded. Three Mask DINO links remain missing.
-- **Third batch.** All three TransNeXt references were located on the first run and in the release replay. The additional dataset header correction excluded clearly different robustness columns and moved two pairs into ordinary review. InternImage's TTA results and the ACL paper's validation count in a table caption remain missing.
-
-首轮曾按坐标初算 9/17。人工复核发现其中一条 MCE 的数字框在正确物理位置，报告却写错了表号，因此严格计分为 8/17。第二批初测 0/12，修复后复跑为 9/12。第三批初测和发布版复跑均为 3/6，另有 3 组漏报。三批 PDF 哈希、人工定位和各候选的分类记录均已保留。
+新盲测先固定 PDF 哈希、10 组人工关联和 3 组同值异口径的负对照，再改规则。所有候选逐条核对，三组负对照在两版都未命中。v0.9.0 有 4 条普通候选待确认，其中 1 条是误报，另有 6 个范围组共 22 个选项。两处原页和口径都正确才记为找回，正确选项仍需用户确认。
 
 ## Reproduce · 复现
 
-Install v0.8.0, then run the audit with a separate v0.7.0 executable if you want the comparison. The script downloads the pinned sources, verifies hashes, checks the old regression, and reproduces candidate IDs and located references in every suite. [Release audit labels](audit-v0.8.0.json) · [v0.7.0 audit](https://github.com/Aviatorxx/paperproof/blob/v0.7.0/benchmark/discovery/RESULTS.md)
+Install v0.9.0, then optionally pass a separate v0.8.0 executable to reproduce the comparison. The script checks the input hashes, candidate IDs and location matches. [Blind gold labels](blind-v0.9.0-gold.json) · [Per-candidate classifications](audit-v0.9.0.json) · [v0.8.0 audit](https://github.com/Aviatorxx/paperproof/blob/v0.8.0/benchmark/discovery/RESULTS.md)
 
 ```bash
-python3 benchmark/discovery/run.py proof-report/discovery-audit --baseline /path/to/v0.7.0/paperproof
+python3 benchmark/discovery/run.py proof-report/discovery-audit --baseline /path/to/v0.8.0/paperproof
 ```

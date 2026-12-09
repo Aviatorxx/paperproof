@@ -15,7 +15,7 @@ PaperProof checks that a number agrees across a paper's abstract, body, figure c
 Install the release wheel with [uv](https://docs.astral.sh/uv/getting-started/installation/) and run the bundled demo.
 
 ```bash
-uv tool install https://github.com/Aviatorxx/paperproof/releases/download/v0.8.0/paperproof_cli-0.8.0-py3-none-any.whl
+uv tool install https://github.com/Aviatorxx/paperproof/releases/download/v0.9.0/paperproof_cli-0.9.0-py3-none-any.whl
 paperproof --demo
 ```
 
@@ -43,7 +43,7 @@ paperproof discover-links paper.pdf -o proof-report/links
 paperproof check-candidates paper.pdf paperproof-selection.json -o proof-report/confirmed
 ```
 
-Run the second command with the downloaded file. It checks the confirmed pairs for differences in values and available unit, denominator, and improvement evidence. The report groups ambiguous model variants and pretraining settings for you to select. It reads supported grouped table headers, links dataset split sizes from prose to tables, and finds both ordered gain lists and single average relative gains. [Discovery and review guide](docs/discovery.md) · [Public paper audit](benchmark/discovery/RESULTS.md)
+Run the second command with the downloaded file. It checks the confirmed pairs for differences in values and available unit, denominator, and improvement evidence. The report groups ambiguous model variants and pretraining settings for you to select. It distinguishes explicit single- and multi-scale mIoU columns and links dataset split sizes from prose and table captions. Ordered gain lists and single average relative gains are also supported. [Discovery and review guide](docs/discovery.md) · [Public paper audit](benchmark/discovery/RESULTS.md)
 
 ## Recompute statistical claims
 
@@ -98,7 +98,7 @@ For a client with local MCP support, install the `mcp` extra and configure `pape
 | Three public CSV datasets | A separate exact-arithmetic check agreed with all reported findings for NASA GISTEMP, OWID Energy, and Johns Hopkins CSSE. The CSSE files also exposed **11** collisions under a deliberately coarse country key. [CSV test details](benchmark/csv/RESULTS.md) |
 | Four public PDF and data cases, 117 statistical claims | Verified original PDF locations and independently checked recomputations. The sample includes 95 matches, 18 input discrepancies, four unchecked values, and three additional controlled errors that were all detected. [Statistical benchmark](benchmark/stats/RESULTS.md) |
 | Four public papers, nine confirmed cross-section pairs | Verified both original locations for all nine consistent pairs. Three intentional mislinks were detected and two review cases stayed unresolved. [Consistency benchmark](benchmark/consistency/RESULTS.md) |
-| Automatic association in public papers | Recovered **12/12** previously missed links on four regression PDFs. A third blind set found **3/6** versus **0/6** in the previous release. [Discovery audit](benchmark/discovery/RESULTS.md) |
+| Automatic association in public papers | Recovered all **3** remaining misses from the previous blind regression. Found **4/10** pinned links versus **1/10** in v0.8.0 on three new papers, with **1** flat false alarm and **6** scope groups. [Discovery audit](benchmark/discovery/RESULTS.md) |
 
 The arXiv sample also covers a three-page continued table. The fully unruled comparison used a separate control derived from the LiveBench PDFs. These are measured results on the listed samples. [Method and results](benchmark/real/RESULTS.md) · [Recorded audit](benchmark/real/audit.json)
 
