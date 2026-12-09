@@ -1,0 +1,215 @@
+{
+  "protocol": "Official PDFs, hashes, 9 positive location pairs and four comparison controls pinned before changing code. Two tables may repeat the same scope.",
+  "papers": {
+    "segman": {
+      "url": "https://openaccess.thecvf.com/content/CVPR2025/papers/Fu_SegMAN_Omni-scale_Context_Modeling_with_State_Space_Models_and_Local_CVPR_2025_paper.pdf",
+      "sha256": "32409f4e14a2541ddd89c2416fc94c6c2d6b5f6b3241a9004d15d71857c14385",
+      "pairs": [
+        {
+          "claim": "SegMAN-B ADE20K absolute mIoU, abstract to Table 2",
+          "value": "52.6",
+          "left": [
+            1,
+            108.5,
+            502.8
+          ],
+          "right": [
+            6,
+            231.2,
+            306.1
+          ]
+        },
+        {
+          "claim": "SegMAN-B Cityscapes absolute mIoU, abstract to Table 2",
+          "value": "83.8",
+          "left": [
+            1,
+            194.9,
+            514.8
+          ],
+          "right": [
+            6,
+            291.9,
+            306.1
+          ]
+        },
+        {
+          "claim": "SegMAN-B Cityscapes absolute mIoU, abstract to Table 4",
+          "value": "83.8",
+          "left": [
+            1,
+            194.9,
+            514.8
+          ],
+          "right": [
+            7,
+            268.6,
+            246.7
+          ]
+        },
+        {
+          "claim": "SegMAN-B Encoder ImageNet-1k accuracy, abstract to Table 3",
+          "value": "85.1",
+          "left": [
+            1,
+            211.8,
+            466.9
+          ],
+          "right": [
+            6,
+            534.4,
+            283.5
+          ]
+        }
+      ],
+      "different_scope": [
+        {
+          "claim": "SegMAN-B ADE20K gain versus the absolute ADE20K mIoU",
+          "left_value": "1.6",
+          "right_value": "52.6",
+          "left": [
+            1,
+            218.2,
+            502.8
+          ],
+          "right": [
+            6,
+            231.2,
+            306.1
+          ]
+        },
+        {
+          "claim": "SegMAN-B GFLOP savings versus Cityscapes mIoU",
+          "left_value": "15",
+          "right_value": "83.8",
+          "left": [
+            1,
+            97.7,
+            514.8
+          ],
+          "right": [
+            6,
+            291.9,
+            306.1
+          ]
+        }
+      ]
+    },
+    "gps": {
+      "url": "https://openaccess.thecvf.com/content/CVPR2024/papers/Zhang_Gradient-based_Parameter_Selection_for_Efficient_Fine-Tuning_CVPR_2024_paper.pdf",
+      "sha256": "3f67468d585013c73b8399e144d88a4a9a1f4367ece373f1d1c93e70513f091a",
+      "pairs": [
+        {
+          "claim": "GPS FGVC mean accuracy after fine-tuning ViT-B/16, introduction to Table 2",
+          "value": "91.78",
+          "left": [
+            1,
+            158.4,
+            493.6
+          ],
+          "right": [
+            5,
+            501.8,
+            190.1
+          ]
+        },
+        {
+          "claim": "GPS VTAB-1K mean accuracy with the same backbone, introduction to Table 3",
+          "value": "73.1",
+          "left": [
+            1,
+            92.4,
+            505.5
+          ],
+          "right": [
+            6,
+            305.7,
+            173.9
+          ]
+        }
+      ],
+      "different_scope": [
+        {
+          "claim": "GPS FGVC improvement versus absolute FGVC accuracy",
+          "left_value": "3.33",
+          "right_value": "91.78",
+          "left": [
+            1,
+            124.1,
+            493.6
+          ],
+          "right": [
+            5,
+            501.8,
+            190.1
+          ]
+        }
+      ]
+    },
+    "fadc": {
+      "url": "https://openaccess.thecvf.com/content/CVPR2024/papers/Chen_Frequency-Adaptive_Dilated_Convolution_for_Semantic_Segmentation_CVPR_2024_paper.pdf",
+      "sha256": "b90a53bc246c4e893c0cae7da34fc34c71140e766e40692e5b05d67d7de499fe",
+      "pairs": [
+        {
+          "claim": "PIDNet-M-FADC Cityscapes validation, opening summary to Table 3",
+          "value": "81.0",
+          "left": [
+            2,
+            536.4,
+            539.5
+          ],
+          "right": [
+            6,
+            506.3,
+            369.9
+          ]
+        },
+        {
+          "claim": "PIDNet-M-FADC Cityscapes validation, results to Table 3",
+          "value": "81.0",
+          "left": [
+            6,
+            317.6,
+            405.2
+          ],
+          "right": [
+            6,
+            506.3,
+            369.9
+          ]
+        },
+        {
+          "claim": "ResNet-50-FADC ADE20K mIoU, results absolute comparison to Table 2",
+          "value": "44.4",
+          "left": [
+            6,
+            262,
+            563.2
+          ],
+          "right": [
+            6,
+            242.7,
+            339
+          ]
+        }
+      ],
+      "different_scope": [
+        {
+          "claim": "FADC's ResNet-50 improvement versus its absolute ADE20K score",
+          "left_value": "3.7",
+          "right_value": "44.4",
+          "left": [
+            6,
+            260.1,
+            551.2
+          ],
+          "right": [
+            6,
+            242.7,
+            339
+          ]
+        }
+      ]
+    }
+  }
+}
