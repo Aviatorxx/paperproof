@@ -42,7 +42,8 @@ METRICS = (
 )
 METRIC_REGEX = re.compile("|".join(f"(?P<m{i}>{pattern})" for i, (_, pattern) in enumerate(METRICS)), re.I)
 DATASETS = re.compile(
-    r"\b(?:(?:ImageNet|Ima-\s*geNet)(?:[- ]?(?:21k|22k|1k)|\s+ILSVRC2012)?|ILSVRC2012|CIFAR[- ]*(?:100|10)|"
+    r"\b(?:(?:ImageNet|Ima-\s*geNet)(?:[- ]?(?:21k|22k|1k)|[- ](?:A|C|R|V2|Sketch|Real)|\s+ILSVRC2012)?"
+    r"|ILSVRC2012|CIFAR[- ]*(?:100|10)|"
     r"GSM8K|MMLU(?:-Pro)?|MATH-500|MBPP(?:-test|-train)?|HumanEval|TriviaQA|MS[ -]?COCO|"
     r"SVHN|MNIST|LibriSpeech|SQuAD(?:[- ]?v?2(?:\.0)?)?|WMT[0-9]{2}|GLUE|SuperGLUE|"
     r"Cityscapes|ADE20K|Penn Treebank|WikiText[- ]?(?:2|103))\b", re.I)
@@ -839,15 +840,16 @@ def scoped_vision_links(pages, blocks, bands, covered):
             if not chosen:
                 continue
             context = text[max(0, start - 180):min(len(text), end + 105)]
-            local = text[max(left, start - 105):min(right, end + 70)]
+            origin = max(left, start - 105)
+            local = text[origin:min(right, end + 70)]
             datasets = dataset_names(local)
             metric, cue = picked
             if metric == "mIoU":
                 dataset = "ade20k" if any(d[0] == "ade20k" for d in datasets) or re.search(
                     r"\bval(?:idation)?\s+(?:set|split)\b", local, re.I) else ""
             else:
-                evaluation = [d[0] for d in datasets if d[0] in {"imagenet", "ade20k", "mscoco"}]
-                dataset = next(iter(evaluation), "")
+                evaluation = [d for d in datasets if d[0] not in {"imagenet21k", "imagenet22k"}]
+                dataset = nearest(evaluation, start - origin, end - origin, before=105)
                 if metric == "accuracy":
                     if chosen in families or not re.search(r"\baccuracy of\s*$", before, re.I):
                         continue
@@ -875,10 +877,11 @@ def scoped_vision_links(pages, blocks, bands, covered):
             anchors[metric, family(chosen)].append((lhs, {item.cell for item in opposite}))
             for item in opposite:
                 magnitude, _, unit = scalar(item.cell.text)
+                display_unit = "%" if "%" in item.heading else ""
                 printed = {**asdict(item.cell), "value": str(magnitude), "unit": unit}
                 row = f"Table {item.band.number} · {item.row_label} / {item.heading} · {item.band.title[:125]}"
                 rhs = Mention("table", metric, item.heading, row, printed, region(printed), item.model, item.dataset,
-                              pretraining=item.training, table_id=item.band.number)
+                              pretraining=item.training, table_id=item.band.number, display_unit=display_unit)
                 reasons = ["hierarchical_header"]
                 if len(opposite) > 1 or chosen != item.model or (item.training and not training):
                     reasons.append("table_scope")
@@ -890,7 +893,7 @@ def scoped_vision_links(pages, blocks, bands, covered):
                     "review_reasons": reasons,
                 }
     for (metric, model), mentions in anchors.items():
-        abstracts = [(a, rows) for a, rows in mentions if a.role == "abstract"]
+        abstracts = [(a, rows) for a, rows in mentions if a.role == "abstract" and a.model == model]
         body = [(b, rows) for b, rows in mentions if b.role == "body" and b.model != model]
         for (left, lr), (right, rr) in product(abstracts, body):
             if (left.model not in {model, right.model} or not lr & rr

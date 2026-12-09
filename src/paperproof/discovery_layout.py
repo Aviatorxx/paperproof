@@ -191,6 +191,17 @@ VISION_METRICS = {
 MODEL_HEADING = re.compile(r"\b(?:model|method|network|backbone)\b", re.I)
 MODEL_ID = re.compile(r"[A-Za-z][A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)+(?:[./][A-Za-z0-9]+)*")
 TRAIN_BLOCK = re.compile(r"\bImageNet[- ]?(1k|21k|22k)\s+(?:pre[- ]?)?trained\b", re.I)
+BENCHMARK_HEADER = re.compile(
+    r"(?:ImageNet(?:[- ]?(?:1K|[ACR]|V2|Sketch))?|IN-(?:1K|[ACR]|V2)|ImNet|Sketch|Real|V2|val|validation|test)"
+    r"(?:[↑↓])?", re.I)
+
+
+def vision_dataset(heading):
+    axes = [word.strip("↑↓").casefold() for word in heading.split()]
+    for suffix in ("a", "c", "r", "v2", "sketch", "real"):
+        if {f"in-{suffix}", f"imagenet-{suffix}"} & set(axes) or suffix in {"v2", "sketch", "real"} and suffix in axes:
+            return "imagenet" + suffix
+    return "imagenet"
 
 
 @dataclass(frozen=True)
@@ -218,8 +229,7 @@ def metric_header(rows, index, run):
             core = words_at(spans, *match.span())
             x = (core[0]["x0"] + core[-1]["x1"]) / 2
             above = [w for _, row in header for w in row if abs(word_center(w) - x) <= 14]
-            group = [w for w in above if w not in core and re.fullmatch(
-                r"ImageNet|IN-1K|ImNet|Real|V2|val(?:idation)?|test|\(%\)", w["text"], re.I)]
+            group = [w for w in above if w not in core and BENCHMARK_HEADER.fullmatch(w["text"])]
             result.append((metric, x, line_text(group + core)))
     return result
 
@@ -268,9 +278,7 @@ def vision_table_cells(bands):
                           and min(heading, key=lambda h: abs(h[1] - word_center(w)))[1] == center]
                 if len(result) != 1:
                     continue
-                dataset = "ade20k" if metric == "mIoU" and "ade20k" in band.title.casefold() else "imagenet"
-                if re.search(r"\b(?:Real|V2)\b", cue, re.I):
-                    dataset += "real" if re.search(r"\bReal\b", cue, re.I) else "v2"
+                dataset = "ade20k" if metric == "mIoU" else vision_dataset(cue)
                 partition = "validation" if re.search(r"\bval\b", cue, re.I) else ""
                 # Explicit legend markers are part of the printed scope.
                 label = line_text(row[:row.index(result[0])])
