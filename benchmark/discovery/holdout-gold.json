@@ -1,0 +1,41 @@
+{
+  "protocol": "Sources and reference pairs selected from original PDFs before modifying discovery or running its predictions on these papers. Locations use physical PDF pages and centers in PDF points. Gold recall covers these targeted pairs. Audit every emitted candidate as same claim, wrong scope, or unresolved.",
+  "papers": {
+    "convnext": {
+      "url": "https://openaccess.thecvf.com/content/CVPR2022/papers/Liu_A_ConvNet_for_the_2020s_CVPR_2022_paper.pdf",
+      "sha256": "a44372dee86112a63133aece66be864116e8cdba89e1bdd9462a8e6c5a48d101",
+      "pairs": [
+        {"claim": "ConvNeXt-XL ImageNet top-1, 22K pretraining, abstract/body", "value": "87.8", "left": [1,208,488], "right": [6,423,637]},
+        {"claim": "ConvNeXt-XL ImageNet top-1, 22K pretraining, abstract/Table 2", "value": "87.8", "left": [1,208,488], "right": [7,270,498]},
+        {"claim": "ConvNeXt-XL ImageNet top-1, 22K pretraining, body/Table 2", "value": "87.8", "left": [6,423,637], "right": [7,270,498]}
+      ]
+    },
+    "swin": {
+      "url": "https://openaccess.thecvf.com/content/ICCV2021/papers/Liu_Swin_Transformer_Hierarchical_Vision_Transformer_Using_Shifted_Windows_ICCV_2021_paper.pdf",
+      "sha256": "0f77d1635bdbb040bc5f9174ddbda63b5ca17ffab0459b55dfa4148f9916f833",
+      "pairs": [
+        {"claim": "Swin-L ImageNet-1K top-1, 22K pretraining, abstract/Table 1b", "value": "87.3", "left": [1,212,464], "right": [6,525,345]},
+        {"claim": "Swin-L ImageNet-1K top-1, 22K pretraining, introduction/Table 1b", "value": "87.3", "left": [2,436,462], "right": [6,525,345]},
+        {"claim": "Swin-L ImageNet-1K top-1, 22K pretraining, results/Table 1b", "value": "87.3", "left": [6,236,645], "right": [6,525,345]},
+        {"claim": "Swin-L ADE20K validation mIoU, abstract/Table 4", "value": "53.5", "left": [1,196,500], "right": [7,431,234]},
+        {"claim": "Swin-L ADE20K validation mIoU, introduction/Table 4", "value": "53.5", "left": [2,349,438], "right": [7,431,234]}
+      ]
+    },
+    "acl73": {
+      "url": "https://aclanthology.org/2024.acl-long.73.pdf",
+      "sha256": "6582a5d0a7f8e5fb7c07f5ce310f08a901cfb864d51975d0753246dbde37e68b",
+      "pairs": [
+        {"claim": "GSM8K original training split size, discussion/Table 6", "value": "7473", "left": [14,112,716], "right": [14,357,96]}
+      ]
+    },
+    "lluna": {
+      "url": "https://arxiv.org/pdf/2610.20526v1",
+      "sha256": "a0618b3b3935018325f17709b6fd19b59787afaf3d0012024c48e1bdda14cbbb",
+      "pairs": [
+        {"claim": "Lluna Mean-Missing average relative gain over strongest baseline, abstract/Table 1", "value": "4.26", "left": [1,317,391], "right": [7,537,458]},
+        {"claim": "Lluna Mean-Missing average relative gain over strongest baseline, introduction/Table 1", "value": "4.26", "left": [2,340,604], "right": [7,537,458]},
+        {"claim": "Lluna Mean-Missing average relative gain over strongest baseline, results/Table 1", "value": "4.26", "left": [7,365,559], "right": [7,537,458]}
+      ]
+    }
+  }
+}
