@@ -10,7 +10,7 @@ import re
 from .alignment import cell_from
 from .consistency import ABSOLUTE, APPROXIMATE, BASIS, normalize
 from .discovery_layout import (
-    DELTA_ROW, SEGMENTATION_DATASET, VISION_METRICS, aggregate_table_cells, line_text, scale_name, split_name,
+    CLASS_SCOPE, DELTA_ROW, SEGMENTATION_DATASET, VISION_METRICS, aggregate_table_cells, line_text, scale_name, split_name,
     split_table_counts, table_bands,
     vision_table_cells,
 )
@@ -108,12 +108,13 @@ class Mention:
     display_unit: str = ""
     evaluation_scale: str = ""
     configuration: str = ""
+    class_count: int | None = None
 
     def for_review(self):
         return {"role": self.role, "context": self.context, "value": self.cell,
                 "model": self.model, "dataset": self.dataset, "metric_cue": self.metric_cue,
                 "pretraining": self.pretraining, "evaluation_scale": self.evaluation_scale,
-                "configuration": self.configuration, "split": self.split}
+                "configuration": self.configuration, "split": self.split, "class_count": self.class_count}
 
     def for_check(self):
         spec = {"role": self.role, "target": self.target}
@@ -360,7 +361,7 @@ def count_links(blocks, bands):
             if word["text"].startswith("("):
                 derived = derived or REASSIGNED_SPLIT.search(before)
             split = derived or AFTER_COUNT.match(after) or BEFORE_COUNT.search(before)
-            if (not split or APPROXIMATE.search(before) or
+            if (not split or APPROXIMATE.search(before) or re.search(r"\bcluster\s*#?\s*$", before, re.I) or
                     (not derived and SUBSET_COUNT.search(before.rsplit(".", 1)[-1])) or
                     re.search(r"\bout of\s+(?:the\s+)?$", before, re.I)):
                 continue
@@ -811,6 +812,39 @@ def scope_anchor(left, right, evidence):
 
 SCALE_IN_PROSE = re.compile(r"\b(single[- ]scale|multi[- ]scale)\s+"
                             r"(?:mIoU|mean IoU|testing|test|evaluation|inference)\b", re.I)
+SCORE_VERB = re.compile(r"\b(?:achiev\w*|reach\w*|report\w*|yield\w*|obtain\w*|scor\w*)\s*$", re.I)
+OWN_REPORT = re.compile(r"\bour\s+(?:\w+\s+){0,2}(?:method|model|version|network)\b", re.I)
+TABLE_REF = re.compile(r"\bTable\s+([A-Z]?\d+(?:[.-]\d+)*)\b", re.I)
+ORDERED_CLASSES = re.compile(r"\bm\s*IoU(?:\s+of)?\s+(\d+(?:\.\d+)?\s*%)\s+and\s+"
+                             r"(\d+(?:\.\d+)?\s*%)\s*(?:,\s*)?respectively\b", re.I)
+
+
+def segmentation_class_scopes(text):
+    ordered = {}
+    for pair in ORDERED_CLASSES.finditer(text):
+        context = text[max(0, pair.start() - 185):pair.start()]
+        classes = list(CLASS_SCOPE.finditer(context))
+        if len(classes) == 2 and re.search(r"\band\b", context[classes[0].end():classes[1].start()]):
+            ordered.update({pair.start(i): int(label[1]) for i, label in enumerate(classes, 1)})
+    return ordered
+
+
+def segmentation_scope(text, start, end, left, right):
+    local = text[left:right]
+    suffix = re.match(r"\s*(?:m\s*IoU\s+)?(?:on|for)\s+(?:the\s+)?", text[end:right], re.I)
+    directly_after = SEGMENTATION_DATASET.match(text, end + suffix.end()) if suffix else None
+    mentions = [(data_id(m[0]), m.start(), m.end()) for m in SEGMENTATION_DATASET.finditer(local)]
+    dataset = data_id(directly_after[0]) if directly_after else nearest(mentions, start - left, end - left, before=150)
+    previous = text[max(0, left - 320):left]
+    if not dataset:
+        prior = {data_id(m[0]) for m in SEGMENTATION_DATASET.finditer(previous)}
+        if len(prior) == 1:
+            dataset = prior.pop()
+    table = next((m[1].upper() for m in reversed(list(TABLE_REF.finditer(previous + local)))), "")
+    classes = {int(m[1]) for m in CLASS_SCOPE.finditer(local)}
+    if not classes:
+        classes = {int(m[1]) for m in CLASS_SCOPE.finditer(previous[-170:])}
+    return dataset, table, next(iter(classes)) if len(classes) == 1 else None
 
 
 def narrow_vision_scope(options, fields):
@@ -826,7 +860,7 @@ def narrow_vision_scope(options, fields):
 
 def scoped_vision_links(pages, blocks, bands, covered):
     cells = [item for item in vision_table_cells(bands)
-             if (item.band.page, item.band.number, item.metric) not in covered or item.evaluation_scale]
+             if (item.band.page, item.band.number, item.metric) not in covered or item.evaluation_scale or item.class_count]
     if not cells:
         return
     families = {family(item.model) for item in cells}
@@ -838,6 +872,7 @@ def scoped_vision_links(pages, blocks, bands, covered):
     intro_at = next((y for y, words in first_page if NUMBERED_INTRO.match(line_text(words))), None)
     paper_families = {family(m[0].casefold().removesuffix("s")) for m in identity.finditer(title)} & families
     paper_model = next(iter(paper_families)) if len(paper_families) == 1 else ""
+    owned = {item.model for item in cells if item.owned}
     anchors = defaultdict(list)
     for page, role, words in blocks:
         text, spans = indexed_words(words)
@@ -846,10 +881,9 @@ def scoped_vision_links(pages, blocks, bands, covered):
         tokens = [(normalize(word["text"]), start, end, word) for start, end, word in spans]
         numbers = list(numeric_spans(tokens))
         named = list(identity.finditer(text))
+        counts = segmentation_class_scopes(text)
         for start, end, value_words, parsed in numbers:
             picked = pick_metric(text, start, end, hits, numbers)
-            if not picked or picked[0] not in (*VISION_METRICS, "accuracy"):
-                continue
             amount, negative, unit = parsed
             if negative or not 0 < amount <= 100 or unit not in ("%", "") or amount < 1:
                 continue
@@ -858,6 +892,16 @@ def scoped_vision_links(pages, blocks, bands, covered):
             left, right = sentence_bounds(text, start, end)
             before = text[max(left, start - 115):start]
             after = text[end:end + 32]
+            dataset, table_ref, classes = "", "", None
+            if start in counts:
+                picked = "mIoU", "mIoU · respectively"
+            if not picked and unit == "%" and SCORE_VERB.search(before) and OWN_REPORT.search(before):
+                dataset, table_ref, classes = segmentation_scope(text, start, end, left, right)
+                if dataset and table_ref and any(item.metric == "mIoU" and item.dataset == dataset
+                                                  and item.band.number == table_ref for item in cells):
+                    picked = "mIoU", f"mIoU · Table {table_ref}"
+            if not picked or picked[0] not in (*VISION_METRICS, "accuracy"):
+                continue
             if (COMPARATIVE.search(before) or UNRESOLVED_REFERENT.search(before)
                     or REF_NUMBER.search(before) or COUNT_SUFFIX.match(after)
                     or (line_text(value_words).startswith("(") and
@@ -870,8 +914,14 @@ def scoped_vision_links(pages, blocks, bands, covered):
                     before, re.I)):
                 continue
             candidates = [m for m in named if max(0, start - 260) <= m.start() < min(start, right)]
+            if picked[0] == "mIoU":
+                self_names = [m for m in candidates if m[0].casefold() in owned]
+                if self_names and (OWN_REPORT.search(before) or not any(m.start() >= left for m in candidates)):
+                    candidates = self_names
             chosen = candidates[-1][0].casefold() if candidates else paper_model
             chosen = chosen if chosen in names else chosen.removesuffix("s")
+            if picked[0] == "mIoU" and OWN_REPORT.search(before) and paper_model in owned and chosen not in owned:
+                chosen = paper_model
             if not chosen:
                 continue
             context = text[max(0, start - 180):min(len(text), end + 105)]
@@ -880,8 +930,8 @@ def scoped_vision_links(pages, blocks, bands, covered):
             datasets = dataset_names(local)
             metric, cue = picked
             if metric == "mIoU":
-                evaluation = [d for d in datasets if SEGMENTATION_DATASET.fullmatch(local[d[1]:d[2]])]
-                dataset = nearest(evaluation, start - origin, end - origin, before=120)
+                dataset, table_ref, classes = segmentation_scope(text, start, end, left, right)
+                classes = counts.get(start, classes)
                 if not dataset and re.search(r"\bval(?:idation)?\s+(?:set|split)\b", local, re.I):
                     known = {item.dataset for item in cells if item.metric == metric and family(item.model) == family(chosen)}
                     if len(known) == 1:
@@ -905,6 +955,10 @@ def scoped_vision_links(pages, blocks, bands, covered):
                         and (not dataset or dataset == item.dataset)]
             if not opposite:
                 continue
+            if metric == "mIoU" and table_ref:
+                cited = [item for item in opposite if item.band.number == table_ref]
+                if cited:
+                    opposite = cited
             size = re.search(r"\b(?:resolution|image size|input size)(?:\s+of)?\s+([1-9][0-9]{2})(?![0-9][0-9])", before, re.I)
             trained = re.search(r"\bImageNet[- ]?(1k|21k|22k)\s+pre[- ]?training\b", before, re.I)
             training = data_id("ImageNet" + trained[1]) if trained else ""
@@ -915,8 +969,22 @@ def scoped_vision_links(pages, blocks, bands, covered):
             configurations = {item.configuration for item in opposite if item.configuration and
                               re.search(r"(?<![\w-])" + re.escape(item.configuration) + r"(?![\w-])", before, re.I)}
             configuration = next(iter(configurations)) if len(configurations) == 1 else ""
+            backbone = ""
+            if metric == "mIoU":
+                named_backbones = {m[0].casefold() for m in MODEL_TOKEN.finditer(text[max(0, start - 470):start])
+                                   if "-" in m[0]}
+                backbones = {item.backbone for item in opposite if item.backbone and
+                             (item.backbone in named_backbones or (item.backbone.count("-") >= 2 and
+                              item.backbone.removesuffix("-base") in named_backbones))}
+                backbone = next(iter(backbones)) if len(backbones) == 1 else ""
+                if not configuration and (OWN_REPORT.search(before) or
+                        re.search(r"(?<![\w-])" + re.escape(chosen) + r"\s+\w+\s+(?:m\s*IoU\b|of\b)", before, re.I)):
+                    unmodified = [item for item in opposite if item.configuration != "shrunk"]
+                    if unmodified:
+                        opposite = unmodified
             opposite = narrow_vision_scope(opposite, (("evaluation_scale", mode), ("configuration", configuration),
-                                                     ("training", training), ("input_size", size[1] if size else "")))
+                                                     ("training", training), ("input_size", size[1] if size else ""),
+                                                     ("class_count", classes), ("backbone", backbone)))
             if not opposite:
                 continue
             value = cell_evidence(value_words, page, parsed)
@@ -925,7 +993,7 @@ def scoped_vision_links(pages, blocks, bands, covered):
                     and abstract_at < value["bbox"][1] < intro_at and value["bbox"][2] < pages.pdf.pages[0].width / 2):
                 source_role = "abstract"
             lhs = Mention(source_role, metric, cue, context, value, region(value), chosen, dataset, pretraining=training,
-                          evaluation_scale=mode, configuration=configuration)
+                          evaluation_scale=mode, configuration=configuration, class_count=classes)
             anchors[metric, family(chosen)].append((lhs, {item.cell for item in opposite}))
             for item in opposite:
                 magnitude, _, unit = scalar(item.cell.text)
@@ -934,10 +1002,13 @@ def scoped_vision_links(pages, blocks, bands, covered):
                 row = f"Table {item.band.number} · {item.row_label} / {item.heading} · {item.band.title[:125]}"
                 rhs = Mention("table", metric, item.heading, row, printed, region(printed), item.model, item.dataset,
                               pretraining=item.training, table_id=item.band.number, display_unit=display_unit,
-                              evaluation_scale=item.evaluation_scale, configuration=item.configuration)
+                              evaluation_scale=item.evaluation_scale, configuration=item.configuration,
+                              class_count=item.class_count)
                 reasons = ["hierarchical_header"]
                 if bool(item.evaluation_scale) != bool(mode):
                     reasons.append("evaluation_scale_unspecified")
+                if bool(item.class_count) != bool(classes):
+                    reasons.append("class_count_unspecified")
                 if len(opposite) > 1 or chosen != item.model or (item.training and not training):
                     reasons.append("table_scope")
                 yield 14, lhs, rhs, {
@@ -945,7 +1016,8 @@ def scoped_vision_links(pages, blocks, bands, covered):
                     "model_family": family(item.model) if chosen != item.model else "",
                     "shared_dataset": dataset, "shared_pretraining": training if training == item.training else "",
                     "shared_evaluation_scale": mode if mode == item.evaluation_scale else "",
-                    "shared_terms": [term for term in (item.heading, item.partition, item.input_size) if term],
+                    "shared_class_count": classes if classes == item.class_count else None,
+                    "shared_terms": [term for term in (item.heading, item.partition, item.input_size, backbone) if term],
                     "review_reasons": reasons,
                 }
     for (metric, model), mentions in anchors.items():

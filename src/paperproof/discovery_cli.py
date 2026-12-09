@@ -172,6 +172,7 @@ REVIEW_LABELS = {
     "table_scope": "模型、数据集、输入尺寸或训练设置待确认",
     "average_scope": "确认平均范围、聚合方式和比较基线",
     "evaluation_scale_unspecified": "一处未注明单尺度或多尺度评估",
+    "class_count_unspecified": "一处未注明参与评估的类别数",
 }
 
 
@@ -189,6 +190,8 @@ def write_candidates(pdf, source, output, stage, result):
             cell = Cell(value["text"], value["page"], value["bbox"])
             scope = " · ".join(escape(mention[f]) for f in ("model", "dataset", "pretraining", "evaluation_scale",
                                                             "configuration", "split") if mention.get(f))
+            if mention.get("class_count"):
+                scope += f' · {mention["class_count"]} 类'
             view.append(f'<div><p>{scope}</p><p>{escape(mention["context"])}</p>'
                         f'{figure(cell, pdf, source, color, output, stage, rendered, label=role)}</div>')
         why = [f'指标 {evidence["metric"]}']
@@ -198,6 +201,8 @@ def write_candidates(pdf, source, output, stage, result):
             why.append(f'模型系列 {evidence["model_family"]}')
         if evidence["shared_dataset"]:
             why.append(f'数据集 {evidence["shared_dataset"]}')
+        if evidence.get("shared_class_count"):
+            why.append(f'类别数 {evidence["shared_class_count"]}')
         if evidence.get("shared_pretraining"):
             why.append(f'预训练 {evidence["shared_pretraining"]}')
         if evidence.get("ordered_metrics"):

@@ -89,6 +89,7 @@ BT /F1 10 Tf
 1 0 0 1 44 407 Tm (The GSM8K training set contains 7,474 examples.) Tj
 1 0 0 1 44 391 Tm (GSM8K has 1319 test examples.) Tj
 1 0 0 1 44 375 Tm (We randomly sample 500 training examples from GSM8K.) Tj
+1 0 0 1 44 359 Tm (GSM8K Cluster 5 test, benefits, and other words.) Tj
 1 0 0 1 44 337 Tm (Table 1. Dataset splits and example counts.) Tj
 1 0 0 1 48 273 Tm (Dataset) Tj
 1 0 0 1 203 273 Tm (Train) Tj
@@ -500,6 +501,34 @@ ET
         self.assertEqual(hit["right"]["value"]["value"], "62.9")
         checked = self.cli("check-candidates", source, "--id", hit["id"], "--json")
         self.assertEqual(json.loads(checked.stdout)["metrics"]["mismatched"], 1)
+
+    def test_discovery_uses_class_order_instead_of_equal_numeric_scores(self):
+        source = self.root / "classes.pdf"
+        positioned_fixture(source, """0.8 w
+42 328 m 352 328 l S
+42 288 m 352 288 l S
+42 243 m 352 243 l S
+BT /F1 9 Tf
+1 0 0 1 46 452 Tm (1. Introduction) Tj
+1 0 0 1 46 426 Tm (On PASCAL-Context we evaluate 59 classes and 60 classes.) Tj
+1 0 0 1 46 412 Tm (Model-X7 reaches mIoU 59.3% and 58.6% respectively.) Tj
+1 0 0 1 46 354 Tm (Table 1. Semantic segmentation on PASCAL-Context.) Tj
+1 0 0 1 49 307 Tm (Model) Tj
+1 0 0 1 145 307 Tm (Params) Tj
+1 0 0 1 202 307 Tm (mIoU59) Tj
+1 0 0 1 292 307 Tm (mIoU60) Tj
+1 0 0 1 49 266 Tm (Model-X7) Tj
+1 0 0 1 145 266 Tm (29M) Tj
+1 0 0 1 207 266 Tm (65.3) Tj
+1 0 0 1 297 266 Tm (59.3) Tj
+ET
+""")
+        discovered = self.cli("discover-links", source, "--json")
+        self.assertEqual(discovered.returncode, 0, discovered.stderr)
+        result = json.loads(discovered.stdout)
+        self.assertEqual(result["scope_groups"], [])
+        self.assertEqual({(c["evidence"]["shared_class_count"], c["left"]["value"]["value"], c["right"]["value"]["value"])
+                          for c in result["candidates"]}, {(59, "59.3", "65.3"), (60, "58.6", "59.3")})
 
     @unittest.skipUnless(importlib.util.find_spec("mcp"), "install the MCP extra")
     def test_mcp_stdio_compare_and_root(self):
