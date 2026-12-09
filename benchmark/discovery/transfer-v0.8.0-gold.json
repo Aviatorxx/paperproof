@@ -1,0 +1,27 @@
+{
+  "protocol":"Pinned before editing the release candidate for the misses in the second blind batch. Three independent PDFs. Physical PDF page and point pairs define the sampled references.",
+  "papers":{
+    "transnext":{
+      "url":"https://openaccess.thecvf.com/content/CVPR2024/papers/Shi_TransNeXt_Robust_Foveal_Visual_Perception_for_Vision_Transformers_CVPR_2024_paper.pdf",
+      "sha256":"862838ca1b0320777796780b038742b803db449fceef358eaf37e50f9c8468f6",
+      "pairs":[
+        {"claim":"TransNeXt-Tiny ImageNet-1K top-1, abstract/Table 1","value":"84.0","left":[1,64.5,646.8],"right":[7,158.7,420.7]},
+        {"claim":"TransNeXt-Tiny ImageNet-1K top-1, introduction/Table 1","value":"84.0","left":[2,372.5,413.8],"right":[7,158.7,420.7]},
+        {"claim":"TransNeXt-Tiny ImageNet-1K top-1, results/Table 1","value":"84.0","left":[7,395.4,237.4],"right":[7,158.7,420.7]}
+      ]
+    },
+    "internimage":{
+      "url":"https://openaccess.thecvf.com/content/CVPR2023/papers/Wang_InternImage_Exploring_Large-Scale_Vision_Foundation_Models_With_Deformable_Convolutions_CVPR_2023_paper.pdf",
+      "sha256":"6635c6837341b038854855253a7127b6159e4c0bc22f3fd390b6c26eb3b5f074",
+      "pairs":[
+        {"claim":"InternImage-H plus Mask2Former, ADE20K multi-scale mIoU, abstract/Table 5","value":"62.9","left":[1,236.1,518.2],"right":[7,530,571.9]},
+        {"claim":"InternImage-H plus Mask2Former, ADE20K multi-scale mIoU, results/Table 5","value":"62.9","left":[8,97.6,464],"right":[7,530,571.9]}
+      ]
+    },
+    "acl643":{
+      "url":"https://aclanthology.org/2024.acl-long.643.pdf",
+      "sha256":"bb09c8ca6512dd528220acb31da72ae0349e014987b900d4372356b8b0001abe",
+      "pairs":[{"claim":"GSM8K experimental validation set, caption prose/Table 1","value":"768","left":[5,445.9,205.2],"right":[5,506.9,107.6]}]
+    }
+  }
+}
