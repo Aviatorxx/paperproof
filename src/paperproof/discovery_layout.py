@@ -30,36 +30,40 @@ def table_bands(pages):
         if not captions:
             continue
         rules = [r for r in rules_for(page) if r[1] - r[0] >= 120]
+        occupied = []
         for cap, match in captions:
             x, y = cap["x0"], cap["top"]
             aligned = [r for r in rules if -14 <= x - r[0] <= 40]
             previous = [r for r in aligned if 0 <= y - r[2] <= 29]
             following = [r for r in aligned if 0 <= r[2] - cap["bottom"] <= 112]
-            if previous:
-                left, right, end = max(previous, key=lambda r: r[2])
-            elif following:
-                left, right, start = min(following, key=lambda r: r[2])
-            else:
-                continue
-            same = [t for a, b, t in aligned if abs(a - left) < 2 and abs(b - right) < 2]
-            near_captions = [c["top"] for c, _ in captions if c is not cap and -14 <= c["x0"] - left <= 40]
-            if previous:
-                fence = max((t + 18 for t in near_captions if t < y), default=page.bbox[1])
-                start = min((t for t in same if fence < t < end - 8), default=end)
-                body_start = max(start - 24, fence)
-            else:
-                fence = min((t for t in near_captions if t > y), default=page.bbox[3])
-                end = max((t for t in same if start + 8 < t < fence), default=start)
-                body_start = start
-            if end - start < 18:
-                continue
-            crop = [(top, [w for w in words if left - 2 <= word_center(w) <= right + 2]) for top, words in lines]
-            body = [(top, row) for top, row in crop if row and body_start <= top < end]
-            after = end if previous else start
-            caption_lines = [row for top, row in crop if row and y - 3 <= top < (y + 18 if previous else after)]
-            title = line_text([w for row in caption_lines for w in row])
-            yield TableBand(n, match[1].upper(), title or (match[2] or match[3]),
-                            (left - 2, body_start, right + 2, end), body)
+            for above, edges in ((True, previous), (False, following)):
+                if not edges:
+                    continue
+                left, right, edge = (max if above else min)(edges, key=lambda r: r[2])
+                same = [t for a, b, t in aligned if abs(a - left) < 2 and abs(b - right) < 2]
+                near_captions = [c["top"] for c, _ in captions if c is not cap and -14 <= c["x0"] - left <= 40]
+                if above:
+                    fence = max((t + 18 for t in near_captions if t < y), default=page.bbox[1])
+                    start, end = min((t for t in same if fence < t < edge - 8), default=edge), edge
+                    body_start = max(start - 24, fence)
+                else:
+                    fence = min((t for t in near_captions if t > y), default=page.bbox[3])
+                    start, end = edge, max((t for t in same if edge + 8 < t < fence), default=edge)
+                    body_start = edge
+                if end - start < 18 or any(
+                        min(right, r) - max(left, l) > (right - left) / 2
+                        and min(end, b) - max(start, t) > 8 for l, t, r, b in occupied):
+                    continue
+                crop = [(top, [w for w in words if left - 2 <= word_center(w) <= right + 2]) for top, words in lines]
+                body = [(top, row) for top, row in crop if row and body_start <= top < end]
+                if not body:
+                    continue
+                caption_lines = [row for top, row in crop if row and y - 3 <= top < (y + 18 if above else start)]
+                title = line_text([w for row in caption_lines for w in row])
+                occupied.append((left, start, right, end))
+                yield TableBand(n, match[1].upper(), title or (match[2] or match[3]),
+                                (left - 2, body_start, right + 2, end), body)
+                break
 
 
 def word_columns(words, markers):
@@ -110,8 +114,8 @@ def split_table_counts(bands):
 
 
 VISION_METRICS = {
-    "top-1 accuracy": re.compile(r"(?<!\w)(?:top[ -]?1(?:\s+acc\.?|\s+accuracy)?|acc@1)(?!\w)", re.I),
-    "top-5 accuracy": re.compile(r"(?<!\w)(?:top[ -]?5(?:\s+acc\.?|\s+accuracy)?|acc@5)(?!\w)", re.I),
+    "top-1 accuracy": re.compile(r"(?<!\w)(?:top[ -]?1(?:\s+acc\.?|\s+accuracy)?|acc@1)(?!\w|\s+error)", re.I),
+    "top-5 accuracy": re.compile(r"(?<!\w)(?:top[ -]?5(?:\s+acc\.?|\s+accuracy)?|acc@5)(?!\w|\s+error)", re.I),
     "mIoU": re.compile(r"(?<!\w)m\s*IoU(?!\w)", re.I),
 }
 MODEL_HEADING = re.compile(r"\b(?:model|method|network|backbone)\b", re.I)

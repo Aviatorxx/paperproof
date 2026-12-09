@@ -18,6 +18,8 @@ from .tables import Cell, compact, key, page_captions, scalar
 
 
 METRICS = (
+    ("top-1 error rate", r"\btop[\s-]*1\s+error(?:\s+rate)?\b"),
+    ("top-5 error rate", r"\btop[\s-]*5\s+error(?:\s+rate)?\b"),
     ("top-1 accuracy", r"\btop[\s-]*1(?:\s+(?:acc\.?|accuracy))?(?!\d)"),
     ("top-5 accuracy", r"\btop[\s-]*5(?:\s+(?:acc\.?|accuracy))?(?!\d)"),
     ("AUC gap", r"\b(?:AUC gap|gap in AUC)\b"),
@@ -56,6 +58,8 @@ REF_NUMBER = re.compile(r"\b(?:fig(?:ure)?|tab(?:le)?|sec(?:tion)?|eq(?:uation)?
 COUNT_SUFFIX = re.compile(r"^\s*(?:samples?|examples?|trials?|cases?|seeds?|runs?|epochs?|models?)\b", re.I)
 COMPARATIVE = re.compile(r"\b(?:from|ranges? from|between)\s*$|\b(?:outperform\w*|increas\w*|reduc\w*|"
                          r"decreas\w*|improv\w*)\b[^,;.!?]{0,72}\bby\s*$", re.I)
+UNRESOLVED_REFERENT = re.compile(r"\b(?:this|the)\s+(?:teacher|baseline|competitor)\b"
+                                 r"[^.!?]{0,38}\b(?:achiev\w*|obtain\w*|reach\w*|scor\w*)\s*$", re.I)
 CLAUSE_BREAK = re.compile(r"\b(?:despite|whereas|although|while|but|respectively)\b|[/;]", re.I)
 DENOMINATOR = re.compile(r"\b(?:n\s*=\s*|out of\s+)([1-9][0-9,]*)\b", re.I)
 TRAINING_FIELD = re.compile(r"\b(?:pre[ -]?train\w*|training data|train data)\b", re.I)
@@ -294,7 +298,7 @@ def prose_blocks(pages, tables, recovered_boxes, structured=False):
                 return
 
 
-COUNT_WORD = r"(?:examples?|instances?|samples?|problems?|items?|questions?|images?)"
+COUNT_WORD = r"(?:exam(?:-\s*)?ples?|instances?|samples?|problems?|items?|questions?|images?)"
 AFTER_COUNT = re.compile(
     rf"^\s*(?:{COUNT_WORD}\s+)?(?:in\s+(?:the\s+)?|for\s+)?(?P<split>train(?:ing)?|test(?:ing)?|validation|dev)"
     rf"(?=\s*(?:[.,;)]|$)|\s+(?:set|split|subset|{COUNT_WORD}|data))", re.I)
@@ -313,14 +317,17 @@ def count_links(blocks, bands):
             if not value:
                 continue
             dataset = data_id(name)
-            aliases[name.casefold()] = dataset
+            token = re.escape(name)
+            # An uppercase identifier such as MATH can also be an ordinary
+            # word in the description of a different dataset.
+            aliases[token if name.isalpha() and name.isupper() else f"(?i:{token})"] = dataset
             context = f"Table {band.number} · {name} / {split} · {band.title[:160]}"
             rows[dataset, split].append(Mention("table", COUNT_METRIC, split, context, value, region(value),
                                                 dataset=dataset, table_id=band.number, split=split))
     if not aliases:
         return
-    label = re.compile(r"(?<![\w-])(?:" + "|".join(map(re.escape, sorted(aliases, key=len, reverse=True)))
-                       + r")(?![\w-])", re.I)
+    label = re.compile(r"(?<![\w-])(?:" + "|".join(sorted(aliases, key=len, reverse=True))
+                       + r")(?![\w-])")
     for page, role, words in blocks:
         text, spans = indexed_words(words)
         mentions = list(label.finditer(text))
@@ -339,7 +346,7 @@ def count_links(blocks, bands):
             if not split or APPROXIMATE.search(before) or SUBSET_COUNT.search(before.rsplit(".", 1)[-1]):
                 continue
             kind = split_name(split["split"])
-            dataset = aliases[source[0].casefold()]
+            dataset = data_id(source[0])
             options = rows[dataset, kind]
             if not options:
                 continue
@@ -456,7 +463,7 @@ def prose_mentions(blocks):
             label, cue = metric
             left, right = sentence_bounds(text, start, end)
             before = text[max(left, start - 95):start]
-            if COMPARATIVE.search(before):
+            if COMPARATIVE.search(before) or UNRESOLVED_REFERENT.search(before):
                 continue
             magnitude, _, unit = parsed
             if label.startswith("AUC") and (not unit and not 0 <= magnitude <= 1 or unit == "%" and magnitude < 20):
@@ -811,7 +818,8 @@ def scoped_vision_links(pages, blocks, bands):
             left, right = sentence_bounds(text, start, end)
             before = text[max(left, start - 115):start]
             after = text[end:end + 32]
-            if (COMPARATIVE.search(before) or REF_NUMBER.search(before) or COUNT_SUFFIX.match(after)
+            if (COMPARATIVE.search(before) or UNRESOLVED_REFERENT.search(before)
+                    or REF_NUMBER.search(before) or COUNT_SUFFIX.match(after)
                     or (line_text(value_words).startswith("(") and
                         re.search(r"\b(?:prev(?:ious)? best|surpass\w*)\b", before, re.I))
                     or re.match(r"\s+(?:higher|lower|better|worse|faster|slower)\b", after, re.I)):
@@ -901,7 +909,7 @@ def improvement_mention(role, item, cell, cue):
 
 AVERAGE_CUE = re.compile(r"\b(?:averag(?:e|ing|ed)|mean|on average)\b", re.I)
 BASELINE_CUE = re.compile(r"\b(?:strongest|best)(?:\s+(?:evaluated|competing))?\s+baseline\b|"
-                          r"\bbase model\b", re.I)
+                          r"\bbase model\b|\b(?:state-of-the-art|SOTA)(?:\s+[A-Za-z-]+){0,4}\s+methods\b", re.I)
 
 
 def average_links(pages, blocks, bands):
@@ -935,12 +943,13 @@ def average_links(pages, blocks, bands):
             sources = [m for m in names if a <= m.start() < start]
             if not basis or not sources:
                 continue
-            method = sources[-1][0].casefold()
+            stated_after = re.match(r"\s+for\s+(" + named.pattern + r")", text[end:end + 40], re.I)
+            method = (stated_after[1] if stated_after else sources[-1][0]).casefold()
             target = local[:max(0, start - a)]
             if re.search(r"\b(?:ranges?|from|between)\s*$", target, re.I) or re.match(
                     r"\s*(?:[-–—]|to\s+)[+-]?\d", text[end:end + 12], re.I):
                 continue
-            references = re.findall(r"\bTable\s+([A-Z]?\d+)\b", text[max(0, start - 165):start], re.I)
+            references = re.findall(r"\bTable\s+([A-Z]?\d+)\b", text[max(left, start - 165):start], re.I)
             choices = []
             settings = {setting for setting in settings_by_method[method] if
                         re.search(rf"\b{re.escape(setting)}\b", target, re.I)}
