@@ -136,7 +136,13 @@ def booktabs_rows(page, caption, bottom):
         # further down the page can belong to notes or a running footer.
         if later and later[0] - end <= 48:
             continue
-        crop = page.crop((left, top["top"], right, end))
+        # Vector rules can extend beyond the visible page in publisher PDFs.
+        page_left, page_top, page_right, page_bottom = page.bbox
+        left, right = max(left, page_left), min(right, page_right)
+        start, end = max(top["top"], page_top), min(end, page_bottom)
+        if right - left < 72 or not start < middle < end:
+            continue
+        crop = page.crop((left, start, right, end))
         words = crop.extract_words(x_tolerance=2, y_tolerance=2)
         header = line_cells([word for word in words if word["bottom"] <= middle], page.page_number)
         body = crop.crop((left, middle, right, end))
