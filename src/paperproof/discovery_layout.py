@@ -23,6 +23,28 @@ def line_text(words):
     return normalize(" ".join(w["text"] for w in words))
 
 
+def caption_aligned(x, rule):
+    left, right, _ = rule
+    return left - (right - left) * .24 <= x < right - 36
+
+
+def numeric_tail(lines, rules, top):
+    """Find the end of a band with an open bottom, using the last data row."""
+    for left, right, edge in sorted(rules, key=lambda rule: -rule[2]):
+        if not 0 < top - edge <= 110:
+            continue
+        for y, line in reversed(lines):
+            if y >= top:
+                continue
+            if top - y > 29 or y < edge:
+                break
+            words = [w for w in line if left - 2 <= word_center(w) <= right + 2]
+            count = sum(scalar(w["text"]) is not None for w in words)
+            if count >= 2 and len(words) >= 4:
+                return [(left, right, max(w["bottom"] for w in words) + 1)]
+    return []
+
+
 def table_bands(pages):
     for n, page in enumerate(pages.pdf.pages, 1):
         lines = pages.lines(n)
@@ -33,15 +55,18 @@ def table_bands(pages):
         occupied = []
         for cap, match in captions:
             x, y = cap["x0"], cap["top"]
-            aligned = [r for r in rules if -14 <= x - r[0] <= 40]
+            aligned = [r for r in rules if caption_aligned(x, r)]
             previous = [r for r in aligned if 0 <= y - r[2] <= 29]
+            if not previous:
+                previous = numeric_tail(lines, aligned, y)
             following = [r for r in aligned if 0 <= r[2] - cap["bottom"] <= 112]
             for above, edges in ((True, previous), (False, following)):
                 if not edges:
                     continue
                 left, right, edge = (max if above else min)(edges, key=lambda r: r[2])
                 same = [t for a, b, t in aligned if abs(a - left) < 2 and abs(b - right) < 2]
-                near_captions = [c["top"] for c, _ in captions if c is not cap and -14 <= c["x0"] - left <= 40]
+                near_captions = [c["top"] for c, _ in captions if c is not cap and caption_aligned(
+                    c["x0"], (left, right, edge))]
                 if above:
                     fence = max((t + 18 for t in near_captions if t < y), default=page.bbox[1])
                     start, end = min((t for t in same if fence < t < edge - 8), default=edge), edge
@@ -58,8 +83,9 @@ def table_bands(pages):
                 body = [(top, row) for top, row in crop if row and body_start <= top < end]
                 if not body:
                     continue
-                caption_lines = [row for top, row in crop if row and y - 3 <= top < (y + 18 if above else start)]
-                title = line_text([w for row in caption_lines for w in row])
+                caption_words = [w for top, row in lines if y - 3 <= top < (y + 23 if above else start)
+                                 for w in row if min(left - 2, x - 1) <= word_center(w) <= right + 5]
+                title = re.sub(r"(?<=\w)-\s+(?=[a-z])", "", line_text(caption_words))
                 occupied.append((left, start, right, end))
                 yield TableBand(n, match[1].upper(), title or (match[2] or match[3]),
                                 (left - 2, body_start, right + 2, end), body)
@@ -78,6 +104,9 @@ def word_columns(words, markers):
 
 SPLIT_HEADER = re.compile(r"^#?\s*(train(?:ing)?|test(?:ing)?|validation|dev)(?:\s+(?:set|split|size|count))?$", re.I)
 DATA_LABEL = re.compile(r"[A-Za-z][A-Za-z0-9]*(?:[-_][A-Za-z0-9]+)*")
+SPLIT_ROW_LABEL = re.compile(r"(?<![\w-])(" + DATA_LABEL.pattern + r")\s+"
+                             r"(train(?:ing)?|test(?:ing)?|validation|dev)\b", re.I)
+PAREN_COUNT = re.compile(r"\(\s*([0-9]+(?:,[0-9]{3})*)\s+(?:samples?|examples?|instances?)\s*\)", re.I)
 
 
 def split_name(text):
@@ -99,6 +128,10 @@ def split_table_counts(bands):
                       if j > 0 and words[j - 1]["text"] == "#" and SPLIT_HEADER.fullmatch(w["text"])]
             markers = tagged or markers
             if len(markers) < 2 or len({m[0] for m in markers}) != len(markers):
+                matches = nested_split_counts(band, i)
+                if len({name for name, _, _ in matches}) >= 2:
+                    yield band, matches
+                    break
                 continue
             label_x = words[0]["x0"]
             matches = []
@@ -111,6 +144,43 @@ def split_table_counts(bands):
             if len({name for name, _, _ in matches}) >= 2:
                 yield band, matches
                 break
+
+
+def nested_split_counts(band, header_index):
+    """Use the printed dataset and split just above a parenthesized count."""
+    matches = []
+    rows = band.lines[header_index + 1:]
+    for i, (top, labels) in enumerate(rows):
+        text, spans = indexed_words(labels)
+        scopes = list(SPLIT_ROW_LABEL.finditer(text))
+        if not scopes:
+            continue
+        candidates = []
+        for lower, numbers in rows[i + 1:i + 4]:
+            if lower - top >= 17:
+                break
+            below, numeric_spans = indexed_words(numbers)
+            if SPLIT_ROW_LABEL.search(below):
+                break
+            for match in PAREN_COUNT.finditer(below):
+                token = words_at(numeric_spans, *match.span(1))
+                if len(token) == 1:
+                    candidates.append((word_center(token[0]), token[0]))
+            if candidates:
+                break
+        seen = set()
+        for scope in scopes:
+            name, split = scope.groups()
+            fields = words_at(spans, *scope.span())
+            center = (fields[0]["x0"] + fields[-1]["x1"]) / 2
+            nearest = [word for x, word in candidates if abs(x - center) <= 21]
+            if len(nearest) == 1:
+                token = nearest[0]
+                if token["x0"] in seen:
+                    continue
+                seen.add(token["x0"])
+                matches.append((name, split_name(split), cell_from(nearest, Cell, band.page)))
+    return matches
 
 
 VISION_METRICS = {

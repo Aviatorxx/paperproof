@@ -14,6 +14,7 @@ from .discovery_layout import (
     vision_table_cells,
 )
 from .relative_links import indexed_words, relative_links, words_at
+from .symbol_links import symbolic_links
 from .tables import Cell, compact, key, page_captions, scalar
 
 
@@ -56,6 +57,7 @@ REFERENCES = re.compile(r"^(?:(?:[0-9]+\.?|[IVX]+\.)\s+)?(?:References|Bibliogra
 APPENDIX = re.compile(r"^(?:Appendix\b|[A-Z](?:\.\d+)*\.?\s+[A-Z][a-z]+(?:\s+[A-Za-z][A-Za-z-]*){0,9}$)")
 REF_NUMBER = re.compile(r"\b(?:fig(?:ure)?|tab(?:le)?|sec(?:tion)?|eq(?:uation)?|appendix|page)\.?\s*$", re.I)
 COUNT_SUFFIX = re.compile(r"^\s*(?:samples?|examples?|trials?|cases?|seeds?|runs?|epochs?|models?)\b", re.I)
+BUDGET_SUFFIX = re.compile(r"^\s*(?:of\s+(?:the\s+)?)?(?:data|train(?:ing)?\s+(?:set|data))\b", re.I)
 COMPARATIVE = re.compile(r"\b(?:from|ranges? from|between)\s*$|\b(?:outperform\w*|increas\w*|reduc\w*|"
                          r"decreas\w*|improv\w*)\b[^,;.!?]{0,72}\bby\s*$", re.I)
 UNRESOLVED_REFERENT = re.compile(r"\b(?:this|the)\s+(?:teacher|baseline|competitor)\b"
@@ -298,7 +300,7 @@ def prose_blocks(pages, tables, recovered_boxes, structured=False):
                 return
 
 
-COUNT_WORD = r"(?:exam(?:-\s*)?ples?|instances?|samples?|problems?|items?|questions?|images?)"
+COUNT_WORD = r"(?:exam(?:-\s*)?ples?|instances?|samples?|problems?|items?|questions?|images?|lines?)"
 AFTER_COUNT = re.compile(
     rf"^\s*(?:{COUNT_WORD}\s+)?(?:in\s+(?:the\s+)?|for\s+)?(?P<split>train(?:ing)?|test(?:ing)?|validation|dev)"
     rf"(?=\s*(?:[.,;)]|$)|\s+(?:set|split|subset|{COUNT_WORD}|data))", re.I)
@@ -466,6 +468,8 @@ def prose_mentions(blocks):
             if COMPARATIVE.search(before) or UNRESOLVED_REFERENT.search(before):
                 continue
             magnitude, _, unit = parsed
+            if unit == "%" and BUDGET_SUFFIX.match(text[end:]):
+                continue
             if label.startswith("AUC") and (not unit and not 0 <= magnitude <= 1 or unit == "%" and magnitude < 20):
                 continue
             if label in {"accuracy", "top-1 accuracy", "top-5 accuracy", "F1"} and not unit and magnitude == magnitude.to_integral_value():
@@ -527,7 +531,7 @@ def count_split(heading, dataset):
 
 
 def total_cell(cell):
-    parsed = scalar(cell.text.strip())
+    parsed = scalar(cell.text.strip(" (),;"))
     if not parsed:
         return None
     value, negative, unit = parsed
@@ -785,8 +789,9 @@ def scope_anchor(left, right, evidence):
     return None
 
 
-def scoped_vision_links(pages, blocks, bands):
-    cells = list(vision_table_cells(bands))
+def scoped_vision_links(pages, blocks, bands, covered):
+    cells = [item for item in vision_table_cells(bands)
+             if (item.band.page, item.band.number, item.metric) not in covered]
     if not cells:
         return
     families = {family(item.model) for item in cells}
@@ -992,6 +997,27 @@ def average_links(pages, blocks, bands):
                 }
 
 
+def symbolic_average_links(blocks, bands):
+    metric = "average relative improvement"
+    for role, body, definition, prose, (method, dataset, backbone, band, cell) in symbolic_links(blocks, bands):
+        lhs_parsed = scalar(normalize(body.text).strip(" ,;:()[]"))
+        if lhs_parsed is None:
+            continue
+        magnitude, negative, _ = lhs_parsed
+        lhs_value = {**asdict(body), "value": str(magnitude.copy_negate() if negative else magnitude), "unit": "%"}
+        magnitude, negative, _ = scalar(cell.text)
+        rhs_value = {**asdict(cell), "value": str(magnitude.copy_negate() if negative else magnitude), "unit": "%"}
+        basis = {"page": definition.page, "quote": normalize(definition.text), "within": list(definition.bbox)}
+        left = Mention(role, metric, definition.text, prose, lhs_value, region(lhs_value), method, dataset, basis)
+        context = f"Table {band.number} · {method} / {dataset} / {backbone} · {band.title[:125]}"
+        right = Mention("table", metric, definition.text, context, rhs_value, region(rhs_value), method, dataset,
+                        basis, table_id=band.number, display_unit="%")
+        yield 24, left, right, {
+            "metric": metric, "shared_model": method, "model_family": "", "shared_dataset": dataset,
+            "shared_pretraining": "", "shared_terms": [backbone, definition.text], "review_reasons": ["average_scope"],
+        }
+
+
 def propose(pages, tables):
     buckets = defaultdict(lambda: defaultdict(list))
     counts = dict.fromkeys(ROLE_ORDER, 0)
@@ -1003,7 +1029,9 @@ def propose(pages, tables):
     for band in bands:
         structured_regions[band.page].append(band.bbox)
     structured = list(prose_blocks(pages, tables, structured_regions, structured=True))
-    for mention in chain(prose_mentions(blocks), table_mentions(tables), recovered,
+    existing_tables = [*table_mentions(tables), *recovered]
+    covered = {(item.cell["page"], item.table_id.upper(), item.metric) for item in existing_tables}
+    for mention in chain(prose_mentions(blocks), existing_tables,
                          count_table_mentions(pages, tables)):
         identity = (mention.role, location(mention), mention.metric)
         if identity in seen:
@@ -1030,8 +1058,9 @@ def propose(pages, tables):
             yield score + 13, left, right, evidence
 
     existing = {(location(left), location(right), left.metric) for _, left, right, _ in ranked}
-    for score, left, right, evidence in chain(derived_counts(), scoped_vision_links(pages, structured, bands),
-                                              average_links(pages, structured, bands)):
+    for score, left, right, evidence in chain(derived_counts(), scoped_vision_links(pages, structured, bands, covered),
+                                              average_links(pages, structured, bands),
+                                              symbolic_average_links(structured, bands)):
         signature = (location(left), location(right), left.metric)
         if signature in existing:
             continue
