@@ -1,0 +1,145 @@
+{
+  "protocol": "Independent second batch. Frozen PDF hashes and eight reference pairs before correcting inline scale-label ownership. A same-number cross-metric coordinate is a negative control.",
+  "papers": {
+    "dataformer": {
+      "url": "https://openaccess.thecvf.com/content/CVPR2025W/NTIRE/papers/Abid_DataFormer_Differential_Additive_Transformer_for_Lightweight_Semantic_Segmentation_CVPRW_2025_paper.pdf",
+      "sha256": "432117128259e53d5c6b8f4418355d8a6a2a773068f8b7ece3f77ecfe07f7eba",
+      "pairs": [
+        {
+          "claim": "DataFormer ADE20K validation mIoU, results to Table 1",
+          "value": "33.8",
+          "left": [
+            5,
+            401.3,
+            608.9
+          ],
+          "right": [
+            7,
+            340,
+            403.1
+          ]
+        },
+        {
+          "claim": "DataFormer PASCAL Context 59 classes, results to Table 3",
+          "value": "40.41",
+          "left": [
+            7,
+            264.4,
+            708.7
+          ],
+          "right": [
+            8,
+            213.1,
+            139.2
+          ]
+        },
+        {
+          "claim": "DataFormer PASCAL Context 60 classes, results to Table 3",
+          "value": "36.57",
+          "left": [
+            7,
+            436.3,
+            440.1
+          ],
+          "right": [
+            8,
+            245.8,
+            139.2
+          ]
+        },
+        {
+          "claim": "DataFormer Cityscapes validation, results to Table 4",
+          "value": "68.2",
+          "left": [
+            8,
+            107.3,
+            299.3
+          ],
+          "right": [
+            8,
+            241.7,
+            263.6
+          ]
+        },
+        {
+          "claim": "DataFormer COCO-Stuff test, results to Table 5",
+          "value": "28.35",
+          "left": [
+            8,
+            250,
+            529.4
+          ],
+          "right": [
+            8,
+            498.6,
+            153.3
+          ]
+        }
+      ],
+      "different_scope": [
+        {
+          "claim": "DataFormer ADE20K mIoU against Semantic FPN's equal GFLOPs in Table 1",
+          "value": "33.8",
+          "left": [
+            5,
+            401.3,
+            608.9
+          ],
+          "right": [
+            7,
+            391.8,
+            193.8
+          ]
+        }
+      ]
+    },
+    "segnext": {
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2022/file/08050f40fff41616ccfc3080e60a301a-Paper-Conference.pdf",
+      "sha256": "ee5e95aefa5a2543f21211021922f2b36745d8ce1c865cee51eaf4aaab900395",
+      "pairs": [
+        {
+          "claim": "SegNeXt-L Pascal VOC test, abstract to leader board Table 10",
+          "value": "90.6",
+          "left": [
+            1,
+            373.3,
+            427.8
+          ],
+          "right": [
+            9,
+            275,
+            508.5
+          ]
+        },
+        {
+          "claim": "SegNeXt-B Cityscapes single scale, results to Table 9",
+          "value": "82.6",
+          "left": [
+            8,
+            276.4,
+            603.1
+          ],
+          "right": [
+            9,
+            360.8,
+            212.8
+          ]
+        },
+        {
+          "claim": "SegNeXt-L Pascal Context multiscale without ADE20K pretraining, results to Table 12",
+          "value": "60.3",
+          "left": [
+            8,
+            272.3,
+            674.1
+          ],
+          "right": [
+            10,
+            452.5,
+            238.9
+          ]
+        }
+      ]
+    }
+  }
+}
