@@ -1,117 +1,107 @@
-# PaperProof · 论文与实验数据核对
+<h1 align="center"><img src="docs/assets/paperproof-cover.webp" width="1180" alt="PaperProof 论文校样检查器"></h1>
 
-**找出论文或实验数据改了什么，定位到原页或原始行。**
+<p align="center"><strong>论文交稿前，把数字核对到原页。</strong></p>
 
-PaperProof 可以核对摘要、正文、图注和表格中引用的同一个数字，也可以对比两版 PDF 或 CSV、从源数据复算统计值。报告能回到 PDF 原页或数据原始行。所有核对在本机完成，无需模型或 API 密钥。
+<p align="center">对比两版校样，核对论文里的重复数字，也能复算统计值和检查实验数据。所有核对在本机完成，结果可定位到 PDF 原页或 CSV 原始行。</p>
 
-[English](README.md) · **简体中文** · [快速开始](#快速开始) · [核对论文内部一致性](#核对论文内部一致性) · [AI 与 Agent](#搭配-ai-和-agent) · [实测结果](#实测结果) · [发布版本](https://github.com/Aviatorxx/paperproof/releases)
-
-![PaperProof 在作者稿第 1 页和校样第 2 页高亮 18 mW 到 18 MW 的单位变化](docs/assets/proof-comparison.png)
-
-*内置样例中的表格移到了第 2 页，行列顺序也变了。PaperProof 仍能找到 `North / Power`，并高亮 `18 mW → 18 MW`。*
+<p align="center">
+  <a href="README.md">English</a> · <strong>简体中文</strong> · <a href="#快速开始">快速开始</a> · <a href="#搭配-ai-和-agent">AI 与 Agent</a> · <a href="#实测结果">实测结果</a> · <a href="https://github.com/Aviatorxx/paperproof/releases/latest">最新发布</a>
+</p>
 
 ## 快速开始
 
-用 [uv](https://docs.astral.sh/uv/getting-started/installation/) 安装发布包并运行内置样例。
+用 [uv](https://docs.astral.sh/uv/getting-started/installation/) 安装，再打开内置样例。
 
 ```bash
 uv tool install https://github.com/Aviatorxx/paperproof/releases/download/v0.12.0/paperproof_cli-0.12.0-py3-none-any.whl
-paperproof --demo
+paperproof --demo -o proof-report
 ```
 
-样例内置两份 PDF，会报告三处变化。核对自己的文件时，先传作者稿，再传出版校样。
+打开 **`proof-report/index.html`**。样例会报告数值变化、负号丢失和单位变化各一处。核对自己的文件时，先传作者稿，再传出版校样。
 
 ```bash
 paperproof "作者稿.pdf" "出版校样.pdf" -o proof-report
 ```
 
-在浏览器打开 `proof-report/index.html`。展开某条变化，可以对照旧值、新值和双侧高亮，点击链接即可打开源 PDF 的对应页。报告和两份 PDF 保持生成时的相对位置，原页链接即可继续使用。
+[![实际报告在作者稿第 1 页高亮 18 mW，在校样第 2 页高亮 18 MW](docs/assets/proof-comparison.png)](docs/assets/proof-comparison.png)
+
+*实际样例报告。表格移到第 2 页，行列也重新排序。展开单位变化，就能对照高亮位置并打开两份 PDF 的对应原页。*
 
 <details>
-<summary>从源码安装或使用 pip</summary>
+<summary>用 pip 安装或从源码安装</summary>
 
-在源码目录运行 `uv tool install .` 即可从源码安装。已有 Python 3.11 或以上的虚拟环境，也可以运行 `python -m pip install .`，或把 `.` 换成 `.whl` 安装包路径。安装时获取依赖，之后可以离线比对和阅读报告。
+在 Python 3.11+ 虚拟环境里运行 `python -m pip install /文件路径/paperproof_cli-0.12.0-py3-none-any.whl`。从源码目录安装可运行 `uv tool install .` 或 `python -m pip install .`。
+
+安装完成后可离线核对。保持报告和源 PDF 的相对位置，原页链接就能继续使用。
 
 </details>
 
-## 核对论文内部一致性
+## 按场景选择
 
-输入一篇 PDF，工具自动找出摘要、正文、图注和表格里可能指同一结果的数字。报告列出匹配依据、高亮和两处原页。打开报告，勾选确认的候选，再导出所选关联。
+| 手上的材料 | 可以核对什么 |
+| --- | --- |
+| **两版 PDF** | 对齐表格后检查数值、单位和负号，并定位到两份原稿。 [版本对比实测](benchmark/real/RESULTS.md) |
+| **一篇论文** | 找出摘要、正文、图注和表格里可能指向同一结果的数字。 [自动关联说明](docs/discovery.md) |
+| **两份 CSV** | 按主键查新增、删除和重复，按指标容差查数值变化。 [CSV 对比说明](docs/csv-comparison.md) |
+| **论文和源数据** | 重算百分比和提升幅度，或拿 CSV 的期望值核对指定 PDF 单元格。 [统计口径](docs/stats-check.md) · [表格核对](docs/data-check.md) |
+
+### 核对论文内部一致性
 
 ```bash
 paperproof discover-links 论文.pdf -o proof-report/links
+```
+
+打开 **`proof-report/links/index.html`**，对照匹配依据和两处原页，勾选同一结果并导出确认文件。如果同组涉及不同模型、预训练或评估设置，等原文依据充分时再选一项。
+
+```bash
 paperproof check-candidates 论文.pdf paperproof-selection.json -o proof-report/confirmed
 ```
 
-第二条命令使用报告下载的确认文件，核对数值、单位及可定位的分母与提升口径。报告会把含糊的模型变体和预训练设置分组，供你选择。它可区分单尺度与多尺度 mIoU，以及 PASCAL-Context 等数据集的 59 类与 60 类口径。可按数据集和切分关联正文或表注里的样本数，明确标出的推理步数会作为筛选条件，提升幅度会与绝对分数分开核对。支持按原文列出的骨干网络顺序关联表格分数，并区分 FGVC 平均准确率和各子数据集分数。 [操作说明](docs/discovery.md) · [公开论文漏报与误报实测](benchmark/discovery/RESULTS.md)
+确认后的报告会核对数值、单位，并在证据可定位时核对分母和提升口径。 [候选确认与覆盖范围](docs/discovery.md)
 
-## 核对统计口径
+<details>
+<summary>对比实验结果，或从源数据复算百分比</summary>
 
-从分子和分母重算百分比，也可以加上基线核对提升幅度。从 60% 到 66%，绝对提升是 **6 个百分点**，相对提升是 **10%**。通过规则指定公式和小数位数，再与论文原值比较。
+两份 CSV 用相同的主键列。复合主键可重复传入 `--key`，容差按各指标自身单位设定。
+
+```bash
+paperproof compare-csv 旧结果.csv 新结果.csv --key dataset --key model \
+  --metric accuracy --metric latency_ms --tolerance latency_ms=0.1 -o proof-report/csv
+```
+
+统计核对规则指定分子、分母、基线和小数位数。从 60% 到 66%，提升了 **6 个百分点**，相对提升是 **10%**。
 
 ```bash
 paperproof check-stats 论文.pdf 结果.csv 规则.json -o proof-report/stats
 ```
 
-报告标出用于计算的数据行和操作数，并可跳至高亮的 PDF 原值。支持编号表格的单元格和明确指定的 PDF 选区。 [规则与样例](docs/stats-check.md) · [公开数据实测](benchmark/stats/RESULTS.md)
+[CSV 示例](docs/csv-comparison.md) · [统计规则示例](docs/stats-check.md)
 
-## 对比两份 CSV
-
-可以用 `id` 等单列主键，也可以重复传入 `--key` 组成复合主键。在源码目录运行下面的样例，或换成自己的两份文件。
-
-```bash
-paperproof compare-csv examples/metrics-before.csv examples/metrics-after.csv \
-  --key dataset --key model --metric accuracy --metric latency_ms \
-  --tolerance accuracy=0.002 --tolerance latency_ms=0.1 -o proof-report/csv
-```
-
-打开 `proof-report/csv/index.html` 可以查看新增、删除、重复主键和数值变化，每项都附有原始行号。样例报告一条新增、一条删除和两处数值变化。另有一处延迟变化恰好为 0.1 ms，在设置的容差内。
-
-工具按十进制精确比较，允许行列重排。主键重复时列出两侧相关行号，留给人工确认。 [命令与输入格式](docs/csv-comparison.md) · [公开数据实测](benchmark/csv/RESULTS.md)
-
-## 用结果数据核对 PDF
-
-运行 `paperproof data-template paper.pdf` 导出表号和行列名，从实验数据填入期望值，再运行 `paperproof check-data paper.pdf evidence.csv`。加 `-o` 可生成报告，高亮 PDF 原格并附上 CSV 行号。 [使用说明](docs/data-check.md)
+</details>
 
 ## 搭配 AI 和 Agent
 
-能运行本地命令的 Agent 或脚本可以直接读取 JSON。
+**命令行。** 用 `--json` 获取结构化结果，用 `--schema` 查看字段。PDF 结果含原页和框选坐标，CSV 结果含原始行号。
 
 ```bash
-paperproof --json "作者稿.pdf" "出版校样.pdf"
-paperproof compare-csv 旧结果.csv 新结果.csv --key id --metric score --json --limit 50
-paperproof check-stats 论文.pdf 结果.csv 规则.json --json
-paperproof check-consistency 论文.pdf 关联.json --json
-paperproof discover-links 论文.pdf --json
+paperproof discover-links 论文.pdf --json --limit 50
 ```
 
-PDF 结果包含两侧物理页码和框选坐标。总结时一起查看 `status`、`review_required` 和覆盖范围。运行 `paperproof --schema` 或 `paperproof compare-csv --schema` 可查看输出格式。
-
-支持本地 MCP 的客户端可安装 `mcp` 扩展，并配置 `paperproof-mcp --root /输入文件目录`。用 `discover_links` 展示候选和范围选项，再把用户确认的 ID 交给 `check_candidates`。服务器也提供原有的 PDF、CSV 和统计核对工具。 [接入说明](docs/agent.md) · [可复制的 Agent 工作流](skills/paperproof/SKILL.md)
+**MCP。** 安装可选的 `mcp` 扩展，用 `paperproof-mcp --root` 指定稿件目录。先展示候选、范围选项和两处原页，再把用户确认的 ID 交给 `check_candidates`。总结前查看覆盖范围和被截断的候选数。 [接入说明](docs/agent.md) · [可复制的 Agent 工作流](skills/paperproof/SKILL.md)
 
 ## 实测结果
 
-| 测试范围 | PaperProof 结果 |
-|---|---|
-| 四对 arXiv 原始版本，人工抽查 53 个单元格 | **14/14** 处真实数值变化均定位到两份 PDF 的原格。抽查范围内 **0** 条错误数值告警，PDF_Diff 也定位到全部 14 处变化。 |
-| 六对预设变化的合成文档 | **12/12** 处变化全部定位，涵盖数值、单位和负号。 |
-| 三套公开 CSV 数据 | 独立的精确算术核验与 NASA GISTEMP、OWID Energy 和约翰斯·霍普金斯大学 CSSE 数据上的逐项输出一致。对 CSSE 另用较粗的国家字段作主键，共识别出 **11** 个冲突键。 [实测细节](benchmark/csv/RESULTS.md) |
-| 四组公开 PDF 和源数据，117 项统计声明 | 独立核对了复算值和原页定位。95 项一致，18 项与输入值存在差异，4 项待核对。额外设置的三个错误对照全部检出。 [统计口径实测](benchmark/stats/RESULTS.md) |
-| 四篇公开论文，九组已确认的跨章节关联 | 九组均一致，全部定位到两处原文。三个故意错配检出，两个不明确的关联留待人工确认。 [内部一致性实测](benchmark/consistency/RESULTS.md) |
-| 公开论文自动关联 | 上轮五篇盲测的关联从 **4/18 提至 15/18**，HRViT 两条误报均已修复。32 篇回归中已找回的关联全部保留。五篇新论文两版均为 **8/16**。 [实测记录](benchmark/discovery/RESULTS.md) |
+| 样例 | 实测结果 |
+| --- | --- |
+| **四对 arXiv 真实版本** | PaperProof 和 PDF_Diff 都定位到 **14/14** 处已核实的数值变化。PaperProof 在人工核对的 53 格中有 **0 条**错误数值告警。 [PDF 实测](benchmark/real/RESULTS.md) |
+| **六对合成校样** | 定位了 **12/12** 处预设变化，涵盖数值、单位和正负号。 [样例与标注](benchmark/fixtures/ground_truth.json) |
+| **论文内部自动关联** | v0.12.0 在上轮五篇盲测中从 **4/18 提升到 15/18**。五篇新论文两版均找回 **8/16**。 [漏报、误报与待确认项](benchmark/discovery/RESULTS.md) |
+| **公开数据和已确认关联** | 三套 CSV 的逐项结果与独立精确算术核验一致。另对 **117 项**统计声明做了复算，并核对了 **9 组**已确认的跨章节关联。 [CSV](benchmark/csv/RESULTS.md) · [统计](benchmark/stats/RESULTS.md) · [内部一致性](benchmark/consistency/RESULTS.md) |
 
-真实样例还覆盖了一张连续三页的续表。完全无横线的对照另用 LiveBench 的 PDF 制作，单独计分。以上是对列出样例的实测。 [方法与完整结果](benchmark/real/RESULTS.md) · [核查记录](benchmark/real/audit.json)
-
-## 核对范围
-
-- 有文本层和编号表题的 PDF，覆盖部分全边框、三线表和无横线表格。
-- 表格换页、行列重排。行名和表头能可靠对齐时，可以合并部分续表。
-- 数值、负号与常见单位，包括列标题中的单位。
-
-报告没有变化时，先查看覆盖范围。扫描件、重名行列、复杂合并单元格和无法配对的表格仍可能需要人工审阅。报告给出两个版本的差异，方便作者确认哪个值正确。
+**报告为空时，先看覆盖范围。** 支持带文本层和编号表题的 PDF，包括部分无横线表格和续表。扫描件、难以读取的单元格、复杂合并表头和含糊的标签可能需要人工核对。 [自动关联覆盖范围](docs/discovery.md#how-to-interpret-candidates--怎样读候选) · [PDF 实测方法](benchmark/real/RESULTS.md)
 
 ## 贡献样例
 
-欢迎提供一对可分享的文件，标明预期变化及页码或行号。CSV 样例可以附上主键和指标列。文件不便公开时，也可以提交类似的合成样例。 [现有 PDF 样例](benchmark/fixtures/ground_truth.json) · [扩展方向](docs/roadmap.zh-CN.md)
+欢迎提供可分享的小型 PDF 或 CSV，附上预期结果和原始页码或行号。稿件不便公开时，也可以提交相同版式的合成样例。 [提交 Issue](https://github.com/Aviatorxx/paperproof/issues/new) · [现有样例](benchmark/fixtures/ground_truth.json) · [扩展方向](docs/roadmap.zh-CN.md)
 
-PaperProof 采用 [MIT 许可证](LICENSE)。 [第三方许可说明](THIRD_PARTY_NOTICES.md)
+[MIT 许可证](LICENSE) · [第三方许可说明](THIRD_PARTY_NOTICES.md)
