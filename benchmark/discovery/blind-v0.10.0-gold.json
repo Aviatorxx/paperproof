@@ -1,0 +1,165 @@
+{
+  "protocol": "Three fresh conference PDFs, with SHA-256 and nine positive PDF point pairs recorded before editing discovery rules. The equal-number cross-backbone and cross-scale control is a negative pair.",
+  "papers": {
+    "ecenet": {
+      "url": "https://openaccess.thecvf.com/content/ICCV2023/papers/Liu_Boosting_Semantic_Segmentation_from_the_Perspective_of_Explicit_Class_Embeddings_ICCV_2023_paper.pdf",
+      "sha256": "cfa7074bdc00cc53de1b5865211922683706a1a063bec509901ae1b9c04ab2d5",
+      "pairs": [
+        {
+          "claim": "ECENet PASCAL-Context, 59 classes, introduction to Table 2",
+          "value": "65.9",
+          "left": [
+            2,
+            501.9,
+            197.5
+          ],
+          "right": [
+            7,
+            261.5,
+            445.9
+          ]
+        },
+        {
+          "claim": "ECENet PASCAL-Context, 59 classes, results to Table 2",
+          "value": "65.9",
+          "left": [
+            7,
+            179.7,
+            590.2
+          ],
+          "right": [
+            7,
+            261.5,
+            445.9
+          ]
+        },
+        {
+          "claim": "ECENet Cityscapes validation, results to Table 3",
+          "value": "84.5",
+          "left": [
+            7,
+            64.4,
+            696.6
+          ],
+          "right": [
+            7,
+            502.8,
+            470.2
+          ]
+        }
+      ]
+    },
+    "ddp": {
+      "url": "https://openaccess.thecvf.com/content/ICCV2023/papers/Ji_DDP_Diffusion_Model_for_Dense_Visual_Prediction_ICCV_2023_paper.pdf",
+      "sha256": "b5d75c0b0dd695ed574ce6d2d6e6f3d48c5b757e6064d81705c17c09f994e8c7",
+      "pairs": [
+        {
+          "claim": "DDP Cityscapes validation, ConvNeXt-L step 1 without multi-scale, results to Table 2",
+          "value": "82.95",
+          "left": [
+            6,
+            177.3,
+            637
+          ],
+          "right": [
+            6,
+            504.7,
+            277.1
+          ]
+        },
+        {
+          "claim": "DDP Cityscapes validation, ConvNeXt-L step 3 without multi-scale, results to Table 2",
+          "value": "83.21",
+          "left": [
+            6,
+            122.5,
+            648.9
+          ],
+          "right": [
+            6,
+            504.7,
+            287.1
+          ]
+        }
+      ],
+      "different_scope": [
+        {
+          "claim": "ConvNeXt-L step 3 claim versus equal Swin-S step 3 with multi-scale",
+          "value": "83.21",
+          "left": [
+            6,
+            122.5,
+            648.9
+          ],
+          "right": [
+            6,
+            530.4,
+            187.3
+          ]
+        }
+      ]
+    },
+    "scarf": {
+      "url": "https://openaccess.thecvf.com/content/ICCV2021W/AVVision/papers/Ding_SCARF_A_Semantic_Constrained_Attention_Refinement_Network_for_Semantic_Segmentation_ICCVW_2021_paper.pdf",
+      "sha256": "f72be1bec36a68533ce9e01d2e03648fc6a4f32c1fcf614a873709689dbdcdb0",
+      "pairs": [
+        {
+          "claim": "SCARF PASCAL Context, 60 classes, abstract to Table 7",
+          "value": "55.0",
+          "left": [
+            1,
+            273.5,
+            564.4
+          ],
+          "right": [
+            8,
+            512.4,
+            444.5
+          ]
+        },
+        {
+          "claim": "SCARF PASCAL Context, 60 classes, results to Table 7",
+          "value": "55.0",
+          "left": [
+            8,
+            95.5,
+            626.2
+          ],
+          "right": [
+            8,
+            512.4,
+            444.5
+          ]
+        },
+        {
+          "claim": "SCARF Cityscapes test, abstract to Table 6",
+          "value": "82.1",
+          "left": [
+            1,
+            188.9,
+            576.4
+          ],
+          "right": [
+            8,
+            255.4,
+            458.9
+          ]
+        },
+        {
+          "claim": "SCARF Cityscapes test, results to Table 6",
+          "value": "82.1",
+          "left": [
+            7,
+            321.7,
+            625
+          ],
+          "right": [
+            8,
+            255.4,
+            458.9
+          ]
+        }
+      ]
+    }
+  }
+}
