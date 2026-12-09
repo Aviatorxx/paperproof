@@ -28,14 +28,14 @@ The confirmation report uses the original consistency checker. It checks values 
 
 - **Matching evidence.** Candidates rely on the metric label, model or dataset identifiers, and shared context. Numeric equality is excluded from ranking, so a changed value can still be proposed.
 - **Ambiguity.** A shared model family, competing rows, a missing scope label, or a qualified number such as “below 65%” is flagged for review. A bound can still be found in both places while its point-value check stays unresolved.
-- **Grouped headings.** On supported layouts, the report gives the parent dataset and leaf metric. Explicit single-scale and multi-scale mIoU headings distinguish columns where the PDF provides enough layout evidence. A missing scale or decoder can leave options for review.
+- **Grouped headings.** On supported layouts, the report gives the parent dataset and leaf metric. Explicit single-scale and multi-scale mIoU headings distinguish columns where the PDF provides enough layout evidence. The report also resolves supported class-count headings, including 59- and 60-class mIoU and prose that pairs class counts and scores with “respectively”. A missing class count, scale or decoder can leave options for review.
 - **Sample counts.** Prose, table captions and table cells use the printed dataset and split. A caption-derived count is scoped to the table it describes. Check the destination split when a paper constructs a validation set from training examples.
 - **Relative gains.** Ordered lists use the named metric order and baseline. A single average can link through an explicit average-gain heading or a symbol that the paper defines as average relative gain. Confirm the baseline and averaging scope.
 - **Coverage.** This version recognizes common research metrics in readable text and recognizable tables. Complex comparative prose, unlabelled values, OCR-only pages, and some multi-level tables may be missed. The report gives the candidate count and any display limit. Use [manual linking](consistency.md) for known relationships the scanner misses.
 
 候选依据是指标名、模型或数据集标识及共享上下文。数值相等不参与匹配排序，数值改动仍可被发现。只对上模型系列、存在多条竞争候选、缺少范围信息或原文为约数与上限时，会标为待核对。复杂比较句、无标签数字、扫描页及部分多层表头可能漏报，已知的遗漏可通过[手动关联](consistency.md)补充。
 
-在支持的表格里，多层表头报告会显示父级数据集、指标和明确标出的单尺度或多尺度。表注的样本数只与所属表格关联。从训练集抽样构成验证集时，确认目标是验证集。单项平均相对提升可通过表头或论文定义的符号关联，需人工确认比较基线与平均口径。
+在支持的表格里，多层表头报告会显示父级数据集、指标和明确标出的评估尺度或类别数。正文和表格提供足够依据时，可分别关联 59 类和 60 类的结果。表注的样本数只与所属表格关联。从训练集抽样构成验证集时，确认目标是验证集。单项平均相对提升可通过表头或论文定义的符号关联，需人工确认比较基线与平均口径。
 
 ## Agent and automation · Agent 接入
 
@@ -47,7 +47,9 @@ paperproof check-candidates paper.pdf --id CONFIRMED_ID --json
 
 The read-only MCP tools are `discover_links(paper_pdf, limit=50)` and `check_candidates(paper_pdf, confirmed_ids)`. Present the options inside `scope_groups` alongside `candidates`, with their evidence and two original locations. Every ID requires explicit confirmation, with at most one ID per scope group. Check `candidates_omitted` and `scope_options_omitted` for truncation. The limit applies across both sets and can be raised to 500.
 
-Discovery mentions may include `evaluation_scale`, `configuration`, and `split`, and can use the `table_caption` role. Pair evidence can include `shared_evaluation_scale`. Display both numbers and both locations even when the physical page numbers coincide.
+Discovery mentions may include `evaluation_scale`, `configuration`, `split`, and `class_count`, and can use the `table_caption` role. Pair evidence can include `shared_evaluation_scale` and `shared_class_count`. Display both numbers and both locations even when the physical page numbers coincide.
+
+A confirmed location still needs unit review when prose prints a percentage and the table supplies no unit. Preserve the `needs_review` verdict in Agent summaries for that case.
 
 只读 MCP 提供 `discover_links` 和 `check_candidates`。展示 `candidates` 和 `scope_groups` 内选项的 ID、两处原页、匹配依据及待确认原因。每个 ID 都要经用户确认，每个范围组最多确认一项。通过 `candidates_omitted` 和 `scope_options_omitted` 检查截断。两类候选共享输出上限，最高可设为 500。
 

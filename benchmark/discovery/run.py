@@ -115,15 +115,15 @@ def locate_reference(pair, matches):
                for c in matches for a, b in (("left", "right"), ("right", "left")))
 
 
-def audit_suite(root, work, gold_file, audits, baseline):
+def audit_suite(root, work, gold_file, audits, commands):
     work.mkdir(parents=True, exist_ok=True)
     gold = json.loads((root / gold_file).read_text(encoding="utf-8"))["papers"]
     for name, paper in gold.items():
         source = work / f"{name}.pdf"
         fetch(paper["url"], paper["sha256"], source)
-        for command in filter(None, ("paperproof", baseline)):
+        for command, alias in commands:
             result = discover(command, source)
-            version = result["tool_version"]
+            version = alias or result["tool_version"]
             labels = audits[version][name]
             direct, selected_options = audit_candidates(name, result, labels)
             options = [option for group in result.get("scope_groups", []) for option in group["options"]]
@@ -146,7 +146,8 @@ def audit_suite(root, work, gold_file, audits, baseline):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("workdir", type=Path)
-    parser.add_argument("--baseline", help="optional path to the separately installed v0.8.0 executable")
+    parser.add_argument("--baseline", help="optional path to the separately installed v0.9.0 executable")
+    parser.add_argument("--initial", help="optional path to the executable built at the first frozen commit ca33bda")
     args = parser.parse_args()
     work = args.workdir.resolve()
     root = Path(__file__).resolve().parent
@@ -155,16 +156,23 @@ def main():
     fetch("https://arxiv.org/pdf/2406.19314v1",
           "01a8592099e0fff9e63ddecf8659375b9aa0488fbbb07684f6f8390213e3230a", livebench)
     original = json.loads((root / "audit-v0.7.0.json").read_text(encoding="utf-8"))
-    previous = json.loads((root / "audit-v0.8.0.json").read_text(encoding="utf-8"))
-    audits = json.loads((root / "audit-v0.9.0.json").read_text(encoding="utf-8"))
-    audits["0.8.0"].update(previous["0.8.0"])
-    totals = [lookup(work, name, audits["0.9.0"][name]) for name in original]
+    previous = json.loads((root / "audit-v0.9.0.json").read_text(encoding="utf-8"))["0.9.0"]
+    audits = json.loads((root / "audit-v0.10.0.json").read_text(encoding="utf-8"))
+    audits["0.9.0"] = {**previous, **audits["0.9.0"]}
+    audits["0.10.0"] = {**previous, **audits["0.10.0"]}
+    totals = [lookup(work, name, audits["0.10.0"][name]) for name in original]
     print(f"Recovered {sum(matches for matches, _ in totals)}/{sum(total for _, total in totals)} manually linked pairs.")
+    commands = [("paperproof", None)]
+    if args.baseline:
+        commands.append((args.baseline, None))
     for folder, gold in (("prior-blind", "holdout-gold.json"), ("round-1", "blind-v0.8.0-gold.json"),
                          ("round-2", "confirmation-v0.8.0-gold.json"),
                          ("final-blind", "transfer-v0.8.0-gold.json"),
-                         ("v09-blind", "blind-v0.9.0-gold.json")):
-        audit_suite(root, work / folder, gold, audits, args.baseline)
+                         ("v09-blind", "blind-v0.9.0-gold.json"),
+                         ("v10-blind", "blind-v0.10.0-gold.json"),
+                         ("v10-transfer", "transfer-v0.10.0-gold.json")):
+        initial = [(args.initial, "first_frozen_candidate")] if args.initial and folder == "v10-blind" else []
+        audit_suite(root, work / folder, gold, audits, commands + initial)
 
 
 if __name__ == "__main__":

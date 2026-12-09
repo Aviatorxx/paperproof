@@ -1,0 +1,801 @@
+{
+  "0.10.0": {
+    "muster": {
+      "same_claim": [
+        "4bf6936dfd39d40c4e72",
+        "49029c4d2aa942e0f00f"
+      ],
+      "wrong_scope": [],
+      "unresolved": [],
+      "flagged": [
+        "4bf6936dfd39d40c4e72",
+        "49029c4d2aa942e0f00f"
+      ],
+      "scope_groups": {},
+      "missed": [],
+      "negative_controls_hit": []
+    },
+    "segvit": {
+      "same_claim": [
+        "a8584011655ebf4de8d8",
+        "b3a3acd71bd7b3675f65",
+        "58c8f46c63f7e7098bc6",
+        "b8234efcd0ac783b5b5b",
+        "6d32540be9244380a510"
+      ],
+      "wrong_scope": [],
+      "unresolved": [],
+      "flagged": [
+        "a8584011655ebf4de8d8",
+        "b3a3acd71bd7b3675f65",
+        "58c8f46c63f7e7098bc6",
+        "b8234efcd0ac783b5b5b",
+        "6d32540be9244380a510"
+      ],
+      "scope_groups": {
+        "7aa65aa4e2d2e88a8d70": {
+          "same_claim": [
+            "fa43ad28fdd1060662c2"
+          ],
+          "other_scope": [
+            "2dc6ca9d8cc02075ebb0"
+          ]
+        },
+        "d14df3d0276d59030286": {
+          "same_claim": [
+            "8e7eda77fd119d36f98f"
+          ],
+          "other_scope": [
+            "50994752542e3fa108bb"
+          ]
+        },
+        "40298ad79b4312c87b46": {
+          "same_claim": [
+            "21373a4a4c00654c947b"
+          ],
+          "other_scope": [
+            "c7a14feab4fd22612e3d",
+            "2cf4ce4050a6e775c403",
+            "4e904fb2855ab20f284f",
+            "8842d06d353b9f6eaadf",
+            "1c8c673775dc45c9384d"
+          ]
+        }
+      },
+      "missed": [],
+      "negative_controls_hit": []
+    },
+    "kilt": {
+      "same_claim": [
+        "9c7c37c769b149a8b429",
+        "05f72a150063ee6b44e6",
+        "ecbec779d695e2b7ce62"
+      ],
+      "wrong_scope": [],
+      "unresolved": [],
+      "flagged": [
+        "9c7c37c769b149a8b429",
+        "05f72a150063ee6b44e6",
+        "ecbec779d695e2b7ce62"
+      ],
+      "scope_groups": {},
+      "missed": [],
+      "negative_controls_hit": []
+    },
+    "ddp": {
+      "same_claim": [],
+      "wrong_scope": [],
+      "unresolved": [],
+      "flagged": [],
+      "scope_groups": {
+        "c8cfad530b824a865633": {
+          "same_claim": [
+            "f23edb47d334ef335091"
+          ],
+          "other_scope": [
+            "a9d7c290e55dfe02ee04",
+            "253087df04d27004112f",
+            "837945dc6b93693d9ef5"
+          ]
+        },
+        "044353ed0f9ba3435869": {
+          "same_claim": [
+            "d80bb28dfe1b3e9b1891"
+          ],
+          "other_scope": [
+            "177b61c24f5c88087f61",
+            "41429bdbe7cfed1d1393",
+            "9c611e9b0030754f0df8",
+            "c3b35d713f398bc5b815",
+            "4223d1b4a7ecfdf76dcc",
+            "9332bc6be3cead93815f",
+            "bb220f0e73e9f6b4cf63",
+            "1a9dc4237d4151859dd0",
+            "f950f856d1b402984e99"
+          ]
+        },
+        "b2a38c9b504baad73f30": {
+          "same_claim": [
+            "0174fe0f210daab4db65"
+          ],
+          "other_scope": [
+            "c55845a4e0e77962ded3",
+            "1ab7b238f6a56fb7146a",
+            "785dedb21f7a80c26d89"
+          ]
+        },
+        "e6be7fc848179deb9e56": {
+          "same_claim": [
+            "1c91b7bd79267f47ca06"
+          ],
+          "other_scope": [
+            "a3943107cd6bfd838b5d",
+            "2f75fb343d5d66e82383",
+            "51d911f9d417cb6a3dfb",
+            "e70e2ac76b9da236b378",
+            "03b584c65dbaba58f5c4",
+            "0fab8d51318ac493af0f",
+            "4526a1b62240abb4d736",
+            "dec12df9c19bc14c31a9",
+            "2b997fef27cd6c0d617d",
+            "14f85160ad96b67d6cce",
+            "e1580f0ca4149e809d72",
+            "41c60ff966bc71cf66a9",
+            "f7f80a6e7ffff6da6a56",
+            "423be16dabbc2fcf9725",
+            "6184d237934589929893",
+            "b42ce22145ed9cbb2df6",
+            "7d34657d3882e9901268"
+          ]
+        },
+        "e61e9984b7f131fbefdb": {
+          "same_claim": [
+            "6af0aa530c0edb4ed06d"
+          ],
+          "other_scope": [
+            "d09701c962192d10fbbd",
+            "d59e420344f2b0586434",
+            "fd0bf9c8f14ef8d6007a"
+          ]
+        },
+        "c7bc6b2f9e0b7eabf0cc": {
+          "same_claim": [],
+          "other_scope": [
+            "7b30ded500c442e4fd93",
+            "cde59f25d5a8c7778b39",
+            "395e97d1ceec55cfd146",
+            "389fd4e03ea2fe3f2f75",
+            "9ae290a56186e9e1aa04",
+            "fdba4c73e56c51833fe7",
+            "23c9c85aef071eb1f208",
+            "052e0e8e214ea0b4f398",
+            "5c35e6a3538e692cb8c6",
+            "64c949807e91f5065a70"
+          ]
+        }
+      },
+      "missed": [],
+      "negative_controls_hit": []
+    },
+    "ecenet": {
+      "same_claim": [
+        "a0f1338604b45aa7e1b0",
+        "c752c239070356305e8e"
+      ],
+      "wrong_scope": [
+        "6e1e2c2ec56b86aa2986"
+      ],
+      "unresolved": [],
+      "flagged": [
+        "a0f1338604b45aa7e1b0",
+        "6e1e2c2ec56b86aa2986",
+        "c752c239070356305e8e"
+      ],
+      "scope_groups": {
+        "55ca2f75f88a636be8d7": {
+          "same_claim": [
+            "3b139b0e49d992838060"
+          ],
+          "other_scope": [
+            "7ff66c32cbf04472bd11",
+            "abc0b4cea9239c40bd31",
+            "760fa154752990d9c318",
+            "c93dd932ae5129695e31",
+            "7a3d655293d4d9817974"
+          ]
+        },
+        "40d2253b5c8dd31b8233": {
+          "same_claim": [
+            "3625dc7637ba02026851"
+          ],
+          "other_scope": [
+            "d1125fc07c4f241bad00"
+          ]
+        },
+        "1ec4796e46e721f29bb8": {
+          "same_claim": [],
+          "other_scope": [
+            "5d0cb8e1dcc63f70bae3",
+            "d09841957093d01582d4",
+            "de8a83a7b4b633b27d00",
+            "0d47c5ca3ae1a930434d",
+            "8d13c79d9a0197747c4f",
+            "509b0202264d71db1113",
+            "6f13c8e5162bb89f51fe",
+            "431d9d54e1a095137c16"
+          ]
+        }
+      },
+      "missed": [
+        3
+      ],
+      "negative_controls_hit": []
+    },
+    "scarf": {
+      "same_claim": [],
+      "wrong_scope": [],
+      "unresolved": [],
+      "flagged": [],
+      "scope_groups": {},
+      "missed": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "negative_controls_hit": []
+    },
+    "dataformer": {
+      "same_claim": [],
+      "wrong_scope": [],
+      "unresolved": [],
+      "flagged": [],
+      "scope_groups": {
+        "b442633f9a2b9eed2f22": {
+          "same_claim": [
+            "e3ce23c83d42ca4cd3d4"
+          ],
+          "other_scope": [
+            "d924e5e687566c6922e6"
+          ]
+        },
+        "9201417e7ea88adb091b": {
+          "same_claim": [],
+          "other_scope": [
+            "ae25be5b417b5f9f136a",
+            "bdf320c762f438039bfe"
+          ]
+        },
+        "76465e6ecb69461ba07f": {
+          "same_claim": [],
+          "other_scope": [
+            "4f1efef68a434b8e17f4",
+            "f6047af54d2051e3a138"
+          ]
+        },
+        "9197b06a9109ea7b3bdd": {
+          "same_claim": [
+            "1774981603815e9be249"
+          ],
+          "other_scope": [
+            "ccd389df4c59bc0cc547"
+          ]
+        },
+        "9f898346c5c3fd2698b7": {
+          "same_claim": [],
+          "other_scope": [
+            "6d304506b9d78d9cc182",
+            "8469f1d5aca0ac56d3db"
+          ]
+        },
+        "755fceef5bff34df74c8": {
+          "same_claim": [],
+          "other_scope": [
+            "2d8ba609f1a48b7df200",
+            "f7a93f9ab20b1df26abd"
+          ]
+        },
+        "fd983dba185c7de3514d": {
+          "same_claim": [],
+          "other_scope": [
+            "ea067137ab8f59142e62",
+            "e9908945457683733862"
+          ]
+        },
+        "507d333d6404e5335c60": {
+          "same_claim": [
+            "d157253774cbbdb42819"
+          ],
+          "other_scope": [
+            "d4aa5142191e4c852e13"
+          ]
+        },
+        "b52218fa1444aa11ef7e": {
+          "same_claim": [],
+          "other_scope": [
+            "22e9cd8985b2278d077e",
+            "3846cfac6b3715d940cd"
+          ]
+        }
+      },
+      "missed": [
+        1,
+        3,
+        4,
+        5
+      ],
+      "negative_controls_hit": []
+    },
+    "segnext": {
+      "same_claim": [],
+      "wrong_scope": [
+        "6ba9a7be24f114ba166c"
+      ],
+      "unresolved": [],
+      "flagged": [
+        "6ba9a7be24f114ba166c"
+      ],
+      "scope_groups": {
+        "8284f7b589c0bbd73124": {
+          "same_claim": [],
+          "other_scope": [
+            "f76c5a6748703b031eeb",
+            "6194e5ec41a9c75a9255",
+            "b04985ea4a6633cf4489",
+            "2e077ccc7ba0c92e0b49",
+            "71495f6bd233de8dd098",
+            "5f976b1e01e77e6f92b3",
+            "af79208a2e202c06c8e4",
+            "a5375c4b3236941e0912",
+            "6d9af355f68595060bc1",
+            "31ced8c606f0c2d0531c",
+            "42ab2705f54c94d61e99",
+            "35426b98fcced35456f9",
+            "92801c55d1af7bc69fb9"
+          ]
+        },
+        "c7719867fda25780dcc8": {
+          "same_claim": [],
+          "other_scope": [
+            "e221b934dcb3c4a2f0d2",
+            "657595b799dc4aac6b11",
+            "5d7a1e33bd57c76d0d15",
+            "791543430d4e3a595dd5",
+            "b6d9ab7706033797cb6c",
+            "495ca8778674035f1406",
+            "6600393c07744d65eae0",
+            "490c5fffaef075c9b7cb",
+            "6d52bd488be4e32b00e3",
+            "d80879be8c28291e47b3",
+            "8635bcc51a7541f63d38",
+            "f0276cc0cfd5ca409122",
+            "ef9cbe1c6078571ea0e2"
+          ]
+        },
+        "6f0b5704870ddb9732e3": {
+          "same_claim": [],
+          "other_scope": [
+            "ad4d45d3b4246ee19755",
+            "59717a940a5154f7fc4a",
+            "ad2f8357aac526e2e593"
+          ]
+        },
+        "1f3b78c00c69cf5db4be": {
+          "same_claim": [
+            "39c96028d15745a30f53"
+          ],
+          "other_scope": [
+            "926b9a0a9ef346a8640c",
+            "284cf4ba0eb8fd54adc8"
+          ]
+        },
+        "5fba20d5fae271ce4fc9": {
+          "same_claim": [],
+          "other_scope": [
+            "8d0a5feab8e3ec2013da",
+            "9a423389d101ec019c7c",
+            "ce7dd8b954f9761e6e37"
+          ]
+        }
+      },
+      "missed": [
+        1,
+        2,
+        3
+      ],
+      "negative_controls_hit": []
+    }
+  },
+  "0.9.0": {
+    "ddp": {
+      "same_claim": [],
+      "wrong_scope": [],
+      "unresolved": [],
+      "flagged": [],
+      "scope_groups": {
+        "c8cfad530b824a865633": {
+          "same_claim": [
+            "f23edb47d334ef335091"
+          ],
+          "other_scope": [
+            "a9d7c290e55dfe02ee04"
+          ]
+        },
+        "044353ed0f9ba3435869": {
+          "same_claim": [
+            "d80bb28dfe1b3e9b1891"
+          ],
+          "other_scope": [
+            "177b61c24f5c88087f61",
+            "41429bdbe7cfed1d1393",
+            "9332bc6be3cead93815f",
+            "bb220f0e73e9f6b4cf63"
+          ]
+        },
+        "b2a38c9b504baad73f30": {
+          "same_claim": [
+            "0174fe0f210daab4db65"
+          ],
+          "other_scope": [
+            "c55845a4e0e77962ded3"
+          ]
+        },
+        "e6be7fc848179deb9e56": {
+          "same_claim": [
+            "1c91b7bd79267f47ca06"
+          ],
+          "other_scope": [
+            "a3943107cd6bfd838b5d",
+            "2f75fb343d5d66e82383",
+            "51d911f9d417cb6a3dfb",
+            "e70e2ac76b9da236b378",
+            "03b584c65dbaba58f5c4",
+            "0fab8d51318ac493af0f",
+            "4526a1b62240abb4d736",
+            "dec12df9c19bc14c31a9",
+            "a4c87236f0bbe5e2b6de",
+            "ddec2d5701b96c919dd3"
+          ]
+        },
+        "e61e9984b7f131fbefdb": {
+          "same_claim": [
+            "6af0aa530c0edb4ed06d"
+          ],
+          "other_scope": [
+            "d09701c962192d10fbbd"
+          ]
+        },
+        "c7bc6b2f9e0b7eabf0cc": {
+          "same_claim": [],
+          "other_scope": [
+            "7b30ded500c442e4fd93",
+            "cde59f25d5a8c7778b39",
+            "395e97d1ceec55cfd146",
+            "23c9c85aef071eb1f208",
+            "052e0e8e214ea0b4f398"
+          ]
+        }
+      },
+      "missed": [],
+      "negative_controls_hit": []
+    },
+    "ecenet": {
+      "same_claim": [
+        "a0f1338604b45aa7e1b0"
+      ],
+      "wrong_scope": [
+        "6e1e2c2ec56b86aa2986"
+      ],
+      "unresolved": [],
+      "flagged": [
+        "a0f1338604b45aa7e1b0",
+        "6e1e2c2ec56b86aa2986"
+      ],
+      "scope_groups": {
+        "55ca2f75f88a636be8d7": {
+          "same_claim": [
+            "3b139b0e49d992838060"
+          ],
+          "other_scope": [
+            "7ff66c32cbf04472bd11",
+            "abc0b4cea9239c40bd31",
+            "760fa154752990d9c318",
+            "c93dd932ae5129695e31",
+            "7a3d655293d4d9817974"
+          ]
+        },
+        "40d2253b5c8dd31b8233": {
+          "same_claim": [
+            "3625dc7637ba02026851"
+          ],
+          "other_scope": [
+            "a67a76c704bb958290f9",
+            "b56bb8902d0c0e050e8a",
+            "11214ce4cdb97d156365",
+            "d1125fc07c4f241bad00",
+            "27028ed778af63af55cc",
+            "f1fc8c8200b04eb0f40b",
+            "3c2f8edeb60a3be12452"
+          ]
+        },
+        "a0e8c2dc3b989dc3cb6d": {
+          "same_claim": [
+            "c752c239070356305e8e"
+          ],
+          "other_scope": [
+            "4651a4a66a2b8c434a82",
+            "40d739a103bee463ec40",
+            "4223ecd66bbf1b4fd337",
+            "0cc33b9cb364889260d5",
+            "9eff5ab9374c2dbf7516",
+            "c855b67d62d0ed2509be",
+            "6e16a71a398bed60b5af"
+          ]
+        },
+        "1ec4796e46e721f29bb8": {
+          "same_claim": [],
+          "other_scope": [
+            "5d0cb8e1dcc63f70bae3",
+            "d09841957093d01582d4",
+            "de8a83a7b4b633b27d00",
+            "0d47c5ca3ae1a930434d",
+            "8d13c79d9a0197747c4f",
+            "509b0202264d71db1113",
+            "6f13c8e5162bb89f51fe",
+            "431d9d54e1a095137c16"
+          ]
+        }
+      },
+      "missed": [
+        3
+      ],
+      "negative_controls_hit": []
+    },
+    "scarf": {
+      "same_claim": [],
+      "wrong_scope": [],
+      "unresolved": [],
+      "flagged": [],
+      "scope_groups": {},
+      "missed": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "negative_controls_hit": []
+    },
+    "dataformer": {
+      "same_claim": [],
+      "wrong_scope": [],
+      "unresolved": [],
+      "flagged": [],
+      "scope_groups": {},
+      "missed": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "negative_controls_hit": []
+    },
+    "segnext": {
+      "same_claim": [],
+      "wrong_scope": [
+        "6ba9a7be24f114ba166c"
+      ],
+      "unresolved": [],
+      "flagged": [
+        "6ba9a7be24f114ba166c"
+      ],
+      "scope_groups": {
+        "8284f7b589c0bbd73124": {
+          "same_claim": [],
+          "other_scope": [
+            "f76c5a6748703b031eeb",
+            "6194e5ec41a9c75a9255",
+            "b04985ea4a6633cf4489",
+            "2e077ccc7ba0c92e0b49",
+            "71495f6bd233de8dd098",
+            "5f976b1e01e77e6f92b3",
+            "af79208a2e202c06c8e4",
+            "a5375c4b3236941e0912",
+            "6d9af355f68595060bc1",
+            "31ced8c606f0c2d0531c",
+            "42ab2705f54c94d61e99",
+            "35426b98fcced35456f9",
+            "92801c55d1af7bc69fb9"
+          ]
+        },
+        "c7719867fda25780dcc8": {
+          "same_claim": [],
+          "other_scope": [
+            "e221b934dcb3c4a2f0d2",
+            "657595b799dc4aac6b11",
+            "5d7a1e33bd57c76d0d15",
+            "791543430d4e3a595dd5",
+            "b6d9ab7706033797cb6c",
+            "495ca8778674035f1406",
+            "6600393c07744d65eae0",
+            "490c5fffaef075c9b7cb",
+            "6d52bd488be4e32b00e3",
+            "d80879be8c28291e47b3",
+            "8635bcc51a7541f63d38",
+            "f0276cc0cfd5ca409122",
+            "ef9cbe1c6078571ea0e2"
+          ]
+        },
+        "6f0b5704870ddb9732e3": {
+          "same_claim": [],
+          "other_scope": [
+            "ad4d45d3b4246ee19755",
+            "59717a940a5154f7fc4a",
+            "ad2f8357aac526e2e593"
+          ]
+        },
+        "1f3b78c00c69cf5db4be": {
+          "same_claim": [
+            "39c96028d15745a30f53"
+          ],
+          "other_scope": [
+            "926b9a0a9ef346a8640c",
+            "284cf4ba0eb8fd54adc8"
+          ]
+        },
+        "5fba20d5fae271ce4fc9": {
+          "same_claim": [],
+          "other_scope": [
+            "8d0a5feab8e3ec2013da",
+            "9a423389d101ec019c7c",
+            "ce7dd8b954f9761e6e37"
+          ]
+        }
+      },
+      "missed": [
+        1,
+        2,
+        3
+      ],
+      "negative_controls_hit": []
+    }
+  },
+  "first_frozen_candidate": {
+    "ddp": {
+      "same_claim": [],
+      "wrong_scope": [],
+      "unresolved": [],
+      "flagged": [],
+      "scope_groups": {
+        "c8cfad530b824a865633": {
+          "same_claim": [],
+          "other_scope": [
+            "a9d7c290e55dfe02ee04",
+            "f23edb47d334ef335091"
+          ]
+        },
+        "044353ed0f9ba3435869": {
+          "same_claim": [],
+          "other_scope": [
+            "177b61c24f5c88087f61",
+            "41429bdbe7cfed1d1393",
+            "d80bb28dfe1b3e9b1891",
+            "9332bc6be3cead93815f",
+            "bb220f0e73e9f6b4cf63"
+          ]
+        },
+        "b2a38c9b504baad73f30": {
+          "same_claim": [],
+          "other_scope": [
+            "c55845a4e0e77962ded3",
+            "0174fe0f210daab4db65"
+          ]
+        },
+        "e6be7fc848179deb9e56": {
+          "same_claim": [],
+          "other_scope": [
+            "a3943107cd6bfd838b5d",
+            "2f75fb343d5d66e82383",
+            "51d911f9d417cb6a3dfb",
+            "e70e2ac76b9da236b378",
+            "03b584c65dbaba58f5c4",
+            "0fab8d51318ac493af0f",
+            "4526a1b62240abb4d736",
+            "1c91b7bd79267f47ca06",
+            "dec12df9c19bc14c31a9"
+          ]
+        },
+        "e61e9984b7f131fbefdb": {
+          "same_claim": [],
+          "other_scope": [
+            "6af0aa530c0edb4ed06d",
+            "d09701c962192d10fbbd"
+          ]
+        },
+        "c7bc6b2f9e0b7eabf0cc": {
+          "same_claim": [],
+          "other_scope": [
+            "7b30ded500c442e4fd93",
+            "cde59f25d5a8c7778b39",
+            "395e97d1ceec55cfd146",
+            "23c9c85aef071eb1f208",
+            "052e0e8e214ea0b4f398"
+          ]
+        }
+      },
+      "missed": [
+        1,
+        2
+      ],
+      "negative_controls_hit": []
+    },
+    "ecenet": {
+      "same_claim": [
+        "a0f1338604b45aa7e1b0",
+        "c752c239070356305e8e"
+      ],
+      "wrong_scope": [
+        "6e1e2c2ec56b86aa2986"
+      ],
+      "unresolved": [],
+      "flagged": [
+        "a0f1338604b45aa7e1b0",
+        "6e1e2c2ec56b86aa2986",
+        "c752c239070356305e8e"
+      ],
+      "scope_groups": {
+        "55ca2f75f88a636be8d7": {
+          "same_claim": [
+            "3b139b0e49d992838060"
+          ],
+          "other_scope": [
+            "7ff66c32cbf04472bd11",
+            "abc0b4cea9239c40bd31",
+            "760fa154752990d9c318",
+            "c93dd932ae5129695e31",
+            "7a3d655293d4d9817974"
+          ]
+        },
+        "40d2253b5c8dd31b8233": {
+          "same_claim": [
+            "3625dc7637ba02026851"
+          ],
+          "other_scope": [
+            "d1125fc07c4f241bad00"
+          ]
+        },
+        "1ec4796e46e721f29bb8": {
+          "same_claim": [],
+          "other_scope": [
+            "5d0cb8e1dcc63f70bae3",
+            "d09841957093d01582d4",
+            "de8a83a7b4b633b27d00",
+            "0d47c5ca3ae1a930434d",
+            "8d13c79d9a0197747c4f",
+            "509b0202264d71db1113",
+            "6f13c8e5162bb89f51fe",
+            "431d9d54e1a095137c16"
+          ]
+        }
+      },
+      "missed": [
+        3
+      ],
+      "negative_controls_hit": []
+    },
+    "scarf": {
+      "same_claim": [],
+      "wrong_scope": [],
+      "unresolved": [],
+      "flagged": [],
+      "scope_groups": {},
+      "missed": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "negative_controls_hit": []
+    }
+  }
+}
